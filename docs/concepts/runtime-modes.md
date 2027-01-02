@@ -192,7 +192,7 @@ Specs: `packages/engine/src/engine/stop-in-a-run.spec.ts`, `again-in-a-run.spec.
 
 ### A run takes the project as it is when it starts
 
-The people, the things and the items of the library, the tasks, the flags, the lists and the languages [count at once](collaboration-and-multiplayer.md#the-library-changes-while-friends-play) in a run that goes on, with or without friends in it. Every other edit to the project waits for the next run, or until somebody [builds alone](#building-alone-in-the-same-world) in this one. That goes for a peer's edit as for one's own: for sounds, credits, the title page, the game systems. What a hero can do counts as soon as they stand still. Restart begins a new run.
+The people, the things and the items of the library, the tasks, the flags, the lists, the languages and the sounds [count at once](collaboration-and-multiplayer.md#the-library-changes-while-friends-play) in a run that goes on, with or without friends in it. Every other edit to the project waits for the next run, or until somebody [builds alone](#building-alone-in-the-same-world) in this one. That goes for a peer's edit as for one's own: for credits, the title page, the game systems. What a hero can do counts as soon as they stand still. Restart begins a new run.
 
 - **At the start** `Engine.setRuntimeMode(true)` has `ProjectLoader` copy the project and hand the copy to the scene (`MapScene.takeProject`), then builds the game systems anew from it (`renewGameSystems`), the hero included: a Restart puts it back on the spawn point with full hit points. The copy is what makes the rule hold: the store edits its object in place.
 - **During the run** the copy stays, through every door: a scene built by a teleport gets the same one. What counts at once is written into it (`ProjectLoader.renewRun`), into the lists the systems hold.
@@ -784,7 +784,7 @@ What plays belongs to the tile the hero stands on: the music of the zone there (
 | steps on a tile with the same sound at another volume | plays on; the volume glides over after the same wait (at once with reduced motion) |
 
 - **An action can change it** ([`change-music`](action-sequencer.md#other-music-and-another-mood)): the map then has that music, or none, instead of its own (`withHeldMusic`), at once and until another such step. A zone's own still wins.
-- **An edit during a run** of a zone, its music or the map's music is heard from the hero's next step on, whoever made it. The wait looks again when it is over, so a zone that was deleted meanwhile does not begin to play.
+- **An edit during a run** of a zone or its music is heard from the hero's next step on, whoever made it. Other music of the map, or another file behind the same sound, is heard at once. The wait looks again when it is over, so a zone that was deleted meanwhile does not begin to play.
 - **Reduced motion** makes the crossfade a cut. The wait stays, since it is there against flicker and moves nothing.
 - **Sound off** in the options is the gain 0. The music goes on changing unheard, and "on" is heard in the right place.
 - **With others** everybody hears the place of their own hero. Nothing about it is sent.

@@ -1,125 +1,137 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
-import { AudioContextFactory } from 'excalibur'
+import type { Sound } from 'excalibur'
 import { AudioService, soundUrlResolver } from './audio-service.ts'
+import { madeUpAudio } from './made-up-audio.fixture.ts'
 
 const entry = (path: string) => ({ id: 'x', path, kind: 'sfx' }) as unknown as SoundEntry
 
-/** A gain that remembers the ramp it was asked for and is at its end at once. */
-const param = () => ({
-  value: 1,
-  until: 0,
-  setValueAtTime(value: number) {
-    this.value = value
-    this.until = 0
-  },
-  linearRampToValueAtTime(value: number, until: number) {
-    this.value = value
-    this.until = until
-  },
-  setTargetAtTime(value: number) {
-    this.value = value
-  },
-  cancelScheduledValues() {},
-})
+const sfx = (id: string, more: Partial<SoundEntry> = {}) => ({ ...entry(id), id, ...more })
+const music = (id: string, more: Partial<SoundEntry> = {}) => sfx(id, { kind: 'music', ...more })
+const tick = () => new Promise((passed) => setTimeout(passed, 0))
 
-/** A service over a graph that only takes notes: what was streamed and which gains were made. */
+/** A service with two pieces of music, over a device that only takes notes. */
 async function withFakeAudio(
-  run: (rig: {
-    service: AudioService
-    streams: string[]
-    levels: () => ReturnType<typeof param>[]
-  }) => void | Promise<void>,
+  run: (
+    rig: ReturnType<typeof madeUpAudio> & { service: AudioService; levels: () => { value: number; until: number }[] },
+  ) => void | Promise<void>,
+  bank: readonly SoundEntry[] = [music('forest'), music('birds')],
 ) {
-  const gains: ReturnType<typeof param>[] = []
-  const streams: string[] = []
-  const node = () => ({ connect: () => {}, disconnect: () => {} })
-  const context = {
-    currentTime: 0,
-    state: 'running',
-    destination: node(),
-    createGain: () => {
-      const gain = param()
-      gains.push(gain)
-      return { gain, ...node() }
-    },
-    createMediaElementSource: node,
-    close: async () => {},
-  }
-  const factory = AudioContextFactory as unknown as { _INSTANCE?: unknown }
-  const host = globalThis as unknown as { Audio?: unknown }
-  const before = host.Audio
-  factory._INSTANCE = context
-  host.Audio = class {
-    loop = false
-    volume = 1
-    src = ''
-    constructor(url: string) {
-      streams.push(url)
-    }
-    play = async () => {}
-    pause() {}
-    load() {}
-  }
-  const bank = ['forest', 'birds'].map((id) => ({ id, path: id, kind: 'music' }) as unknown as SoundEntry)
-  const service = new AudioService(bank, (e) => e.path)
+  const audio = madeUpAudio()
+  const service = new AudioService(bank, (e) => (e.path === '' ? undefined : e.path))
   try {
     await service.load()
-    const made = gains.length
+    const made = audio.gains.length
     // Every start of a deck makes its level first, then the person's trim.
-    await run({ service, streams, levels: () => gains.slice(made).filter((_, i) => i % 2 === 0) })
+    await run({ ...audio, service, levels: () => audio.gains.slice(made).filter((_, i) => i % 2 === 0) })
   } finally {
     service.dispose()
-    host.Audio = before
-    factory._INSTANCE = undefined
+    audio.end()
   }
 }
 
 export default async () => {
   await describe('AudioService effects', async () => {
-    await it('play although one of them cannot be read', async () => {
-      await withFakeAudio(async () => {
-        const [bad, good] = ['bad.ogg', 'good.wav'].map((id) => ({ ...entry(id), id }))
-        const service = new AudioService([bad, good], (e) => e.path)
-        const { manager } = service as unknown as {
-          manager: { getSounds(): { name: string; load(): Promise<unknown> }[]; start(id: string): unknown }
-        }
-        const started: string[] = []
-        manager.start = (id) => started.push(id)
-        for (const sound of manager.getSounds())
-          sound.load = async () => (sound.name === 'bad.ogg' ? Promise.reject() : {})
+    await it('play although one of them cannot be read, and are not read again', async () => {
+      const bank = [sfx('late.ogg'), sfx('good.wav')]
+      const audio = madeUpAudio()
+      audio.unreadable.add('late.ogg')
+      const service = new AudioService(bank, (e) => e.path)
+      try {
         await service.load()
-        service.play(bad)
-        service.play(good)
+        await service.loadMissing()
+        for (const one of bank) service.play(one)
+        expect(audio.played).toStrictEqual(['good.wav'])
+        audio.unreadable.clear()
+        await service.loadMissing()
+        for (const one of bank) service.play(one)
+        expect(audio.played).toStrictEqual(['good.wav', 'late.ogg', 'good.wav'])
+        expect(audio.loads).toStrictEqual(['late.ogg', 'good.wav', 'late.ogg', 'late.ogg'])
+      } finally {
         service.dispose()
-        expect(started).toStrictEqual(['good.wav'])
+        audio.end()
+      }
+    })
+  })
+
+  await describe('AudioService with other sounds while it plays', async () => {
+    type Inside = { manager: { getSounds(): Sound[]; getVolume(sound: Sound): number }; ringing: Sound[] }
+    const inside = (service: AudioService) => service as unknown as Inside
+    const ring = (sound: Sound, is: { playing: boolean; stopped: number }) => {
+      Object.defineProperty(sound, 'isPlaying', { get: () => is.playing })
+      sound.stop = () => void is.stopped++
+    }
+
+    await it('plays a new one, the other file of a changed one, and a deleted one no more', async () => {
+      await withFakeAudio(
+        async ({ service, played, loads }) => {
+          const bank = [sfx('bell', { path: 'bell2' }), sfx('frog'), sfx('stays', { name: 'Called otherwise' })]
+          await service.take(bank)
+          for (const id of ['bell', 'frog', 'stays', 'gone']) service.play(sfx(id))
+          expect(played).toStrictEqual(['bell2', 'frog', 'stays'])
+          expect(loads).toStrictEqual(['bell', 'stays', 'gone', 'bell2', 'frog'])
+        },
+        [sfx('bell'), sfx('stays'), sfx('gone')],
+      )
+    })
+
+    await it('lets a short one ring out where volume and mute still count, and stops one that repeats', async () => {
+      await withFakeAudio(
+        async ({ service }) => {
+          const { manager } = inside(service)
+          const [bell, wind] = manager.getSounds()
+          const [rings, blows] = [
+            { playing: true, stopped: 0 },
+            { playing: true, stopped: 0 },
+          ]
+          ring(bell, rings)
+          ring(wind, blows)
+          await service.take([])
+          expect([rings.stopped, blows.stopped]).toStrictEqual([0, 1])
+          // Other sounds come while it still rings.
+          await service.take([])
+          expect(manager.getSounds().includes(bell)).toBe(true)
+          rings.playing = false
+          await service.take([])
+          expect(manager.getSounds().includes(bell)).toBe(false)
+        },
+        [sfx('bell'), sfx('wind', { loop: true })],
+      )
+    })
+
+    await it('is louder at once without being read again', async () => {
+      await withFakeAudio(
+        async ({ service, loads }) => {
+          const { manager } = inside(service)
+          await service.take([sfx('bell', { volume: 0.25 })])
+          expect([manager.getVolume(manager.getSounds()[0]), loads]).toStrictEqual([0.25, ['bell']])
+        },
+        [sfx('bell')],
+      )
+    })
+
+    await it('goes on with the music that stayed, as loud as it is now', async () => {
+      await withFakeAudio(async ({ service, streams, levels }) => {
+        service.startMusic(music('forest'), 0.5, 0)
+        await service.take([music('forest', { volume: 0.5, name: 'Other' })])
+        expect([service.currentMusic(), streams]).toStrictEqual([{ soundId: 'forest', volume: 0.5 }, ['forest']])
+        expect(levels()[0].value).toBe(0.25)
       })
     })
 
-    await it('are there once their file has come, without a second load of the others', async () => {
-      await withFakeAudio(async () => {
-        const [late, good] = ['late.ogg', 'good.wav'].map((id) => ({ ...entry(id), id }))
-        const service = new AudioService([late, good], (e) => e.path)
-        const { manager } = service as unknown as {
-          manager: { getSounds(): { name: string; load(): Promise<unknown> }[]; start(id: string): unknown }
-        }
-        const [started, loads]: [string[], string[]] = [[], []]
-        let isHere = false
-        manager.start = (id) => started.push(id)
-        for (const sound of manager.getSounds())
-          sound.load = async () => {
-            loads.push(sound.name)
-            return sound.name === 'late.ogg' && !isHere ? Promise.reject() : {}
-          }
-        await service.load()
-        await service.loadMissing()
-        service.play(late)
-        isHere = true
-        await service.loadMissing()
-        service.play(late)
-        service.dispose()
-        expect([started, loads]).toStrictEqual([['late.ogg'], ['late.ogg', 'good.wav', 'late.ogg', 'late.ogg']])
-      })
+    await it('says of music with another file, or none, that it is not what belongs there any more', async () => {
+      for (const path of ['forest2', '']) {
+        await withFakeAudio(async ({ service, streams }) => {
+          service.startMusic(music('forest'), undefined, 0)
+          await service.take([music('forest', { path })])
+          expect(service.currentMusic()).toStrictEqual({ soundId: '' })
+          service.startMusic(music('forest'), undefined, 600)
+          // Without a file it is silent, and the old one does not play on.
+          expect([service.currentMusic(), streams]).toStrictEqual(
+            path ? [{ soundId: 'forest' }, ['forest', 'forest2']] : [null, ['forest']],
+          )
+        })
+      }
     })
   })
 
@@ -173,7 +185,7 @@ export default async () => {
         const [element] = made
         let isOver = false
         const ends = service.dispose().then(() => (isOver = true))
-        await new Promise((passed) => setTimeout(passed, 0))
+        await tick()
         expect([element.isPaused, element.src, isOver]).toStrictEqual([true, 'forest', false])
         element.dispatchEvent(new Event('canplaythrough'))
         await ends

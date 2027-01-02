@@ -1,6 +1,7 @@
 /** Somebody draws on a picture, or gives a map other music and another mood, while a friend plays on another device. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { FILE_WANT_KIND, MAX_SENT_FILE_BYTES } from '../play-line/file-pieces.ts'
 import { MAX_PICTURE_LENGTH, type SheetWord } from '../play-line/game-words.ts'
 import { EDIT_KIND, SHEET_KIND } from '../play-line/messages.ts'
 import { MAP_AIR } from '../play-line/map-air.ts'
@@ -9,6 +10,7 @@ import { EngineEvent } from '../types/index.ts'
 import { base64ToBytes } from '../utils/base64.ts'
 import { friendBefore, speaks } from './library-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
+import type { ProjectLoader } from './project-loader.ts'
 
 const RED = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 const BLUE = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
@@ -115,6 +117,18 @@ export default async () => {
       await rig.goTo('cave')
       await rig.goTo('room')
       expect([rig.theirs(), rig.tooLarge, rig.along.problem]).toStrictEqual([RED, ['picture'], null])
+    })
+
+    await it('tells of a sound that is too large as well, each once', async () => {
+      const rig = await drawing()
+      const { loader } = rig.engine as unknown as { loader: ProjectLoader }
+      loader.sounds.fileOf = async () => new Uint8Array(MAX_SENT_FILE_BYTES + 1)
+      for (let time = 0; time < 2; time++) {
+        rig.draw(new Uint8Array((MAX_PICTURE_LENGTH * 3) / 4 + 1))
+        rig.line.guest.send({ kind: FILE_WANT_KIND, payload: { path: 'song.ogg', from: 0 } })
+        await rig.pass(700)
+      }
+      expect([...rig.tooLarge].sort()).toStrictEqual(['picture', 'sound'])
     })
 
     await it('changes nothing where the word for it is broken', async () => {

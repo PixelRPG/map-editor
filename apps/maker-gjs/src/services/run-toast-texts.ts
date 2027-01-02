@@ -15,9 +15,11 @@ export function editWaitsToastText(): string {
   return _('Your friends are still playing. Stop the game to change this.')
 }
 
-/** Somebody drew on a picture while friends play on, and it is larger than a run sends. */
-export function pictureTooLargeToastText(): string {
-  return _('This picture is too large to send now. Your friends will see it in the next game.')
+/** Somebody drew on a picture or gave the game a sound while friends play on, and it is larger than a run sends. */
+export function tooLargeToastText(what: 'picture' | 'sound'): string {
+  return what === 'picture'
+    ? _('This picture is too large to send now. Your friends will see it in the next game.')
+    : _('This sound is too large to send now. Your friends will hear it in the next game.')
 }
 
 /** Told like {@link itemMissingToastText}: a door, or a step of a list, that nobody has told where it goes. */

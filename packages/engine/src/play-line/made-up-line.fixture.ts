@@ -16,6 +16,8 @@ export interface Weather {
   readonly loss?: number
   /** That share of the sure messages gets lost on its way, too: it is sent again and comes a way there and back later, and all behind it wait for it. */
   readonly losesSure?: boolean
+  /** So much fits through each way, sure and fast behind one another. Absent = everything at once. */
+  readonly kbitPerSecond?: number
   readonly seed?: number
 }
 
@@ -27,7 +29,7 @@ interface OnTheWay {
 
 export function madeUpLine(
   now: () => number,
-  { delayMs = 0, jitterMs = 0, loss = 0, losesSure = false, seed = 1 }: Weather = {},
+  { delayMs = 0, jitterMs = 0, loss = 0, losesSure = false, kbitPerSecond, seed = 1 }: Weather = {},
 ) {
   const roll = dice(seed)
   const sent = { messages: 0, fast: 0, bytes: 0, fastBytes: 0, longest: 0 }
@@ -36,9 +38,16 @@ export function madeUpLine(
   let underWay: OnTheWay[] = []
   const end = (who: OnTheWay['to']) => {
     const events = new LineEvents<DeviceLineEvents>()
-    return { who, events, lastMs: 0 }
+    return { who, events, lastMs: 0, freeMs: 0 }
   }
   const [host, guest] = [end('host'), end('guest')]
+
+  /** How long until the last of it has left. */
+  const leavesIn = (to: typeof host, length: number) => {
+    if (kbitPerSecond === undefined) return 0
+    to.freeMs = Math.max(to.freeMs, now()) + (length * 8) / kbitPerSecond
+    return to.freeMs - now()
+  }
 
   const lineTo = (from: typeof host, to: typeof host): PlayLine => ({
     events: from.events,
@@ -48,7 +57,7 @@ export function madeUpLine(
       sent.messages++
       sent.bytes += text.length
       sent.longest = Math.max(sent.longest, text.length)
-      let atMs = now() + delayMs + roll() * jitterMs
+      let atMs = now() + leavesIn(to, text.length) + delayMs + roll() * jitterMs
       while (losesSure && roll() < loss) atMs += 2 * delayMs + roll() * jitterMs
       to.lastMs = Math.max(to.lastMs, atMs)
       underWay.push({
@@ -61,8 +70,9 @@ export function madeUpLine(
       const text = JSON.stringify(message)
       sent.fast++
       sent.fastBytes += text.length
+      const leaves = leavesIn(to, text.length)
       if (isCut || roll() < loss) return
-      const atMs = now() + delayMs + roll() * jitterMs
+      const atMs = now() + leaves + delayMs + roll() * jitterMs
       underWay.push({ atMs, to: to.who, tell: () => to.events.emit('fast-message', JSON.parse(text) as LineMessage) })
     },
   })

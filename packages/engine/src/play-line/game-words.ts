@@ -10,6 +10,7 @@ import {
   ITEM_UPSERT_KIND,
   LANGUAGES_SET_KIND,
   ROUTINE_UPSERT_KIND,
+  SOUNDS_SET_KIND,
   TASK_ORDER_KIND,
   TASK_REMOVE_KIND,
   TASK_UPSERT_KIND,
@@ -25,6 +26,7 @@ import {
 } from '../types/data/index.ts'
 import { sanitizeItems } from '../types/data/items.ts'
 import { sanitizeRoutines } from '../types/data/routines.ts'
+import { sanitizeSounds } from '../types/data/SoundEntry.ts'
 import { isStableId } from '../types/data/stable-id.ts'
 import { sanitizeTasks } from '../types/data/TaskData.ts'
 import { listIn, nameIn, type Raw, rawOf } from './read.ts'
@@ -79,6 +81,8 @@ const EDITS: Readonly<Record<string, Readonly<Record<string, (value: unknown) =>
     languages: (value) => languagesError(value) === null,
     plainTextLanguage: isLocaleCode,
   },
+  // None twice, and every file inside the game.
+  [SOUNDS_SET_KIND]: { sounds: (value) => Array.isArray(value) && sanitizeSounds(value).length === value.length },
 }
 
 function editIn(value: unknown): RecordEdit | null {

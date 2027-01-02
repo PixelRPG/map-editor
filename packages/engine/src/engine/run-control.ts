@@ -159,8 +159,8 @@ export class RunControl {
     SessionState.set(scene, new VisitGoesOnComponent())
     scene.renewGameSystems()
     if (saving) SessionState.set(scene, saving)
-    void this.host.loader.disposeAudio()
-    void this.host.loader.loadAudio()
+    void this.host.loader.sounds.dispose()
+    void this.host.loader.sounds.load()
   }
 
   /** Nobody else plays in the world of `scene`, so all of the project counts there. Somebody may look on, and hears of what is seen of it. */
@@ -337,8 +337,8 @@ export class RunControl {
       forgetSeats(this.host.excalibur)
     }
     // Sound lives only as long as a run: a run builds it, ending the run closes it.
-    if (!active) void this.host.loader.disposeAudio()
-    else if (!isSilent) void this.host.loader.loadAudio()
+    if (!active) void this.host.loader.sounds.dispose()
+    else if (!isSilent) void this.host.loader.sounds.load()
     // Play and Stop turn both: the tools go before the world begins and come after it has ended.
     if (active) setToolsHere(scene, false)
     setWorldAlive(scene, active)

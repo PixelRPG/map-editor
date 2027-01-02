@@ -4,13 +4,14 @@ import type { GameProjectData, MapData } from '../types/data/index.ts'
 /*
  * Whether two devices have the same game. The project is compared with every scene, each map when
  * somebody comes to it and the sheets it is drawn from with it, so nothing has to be
- * loaded for it. Sounds are not looked at, and of the pictures only those that were drawn on
- * in the run: with another one the game looks another way and goes the same.
+ * loaded for it. Which file a sound has counts, for it may get another one in the run, and what is in the file is not
+ * looked at. Of the pictures only those count that were drawn on in the run: with another one the game looks another
+ * way and goes the same.
  */
 
 /** A short sign for a project: the same for the same game, in whatever order and by whatever app it was written. */
 export function gameMark(project: GameProjectData): string {
-  return signOf([project])
+  return signOf([project, { sounds: (project.sounds ?? []).map(({ id, path }) => ({ id, file: path })) }])
 }
 
 /** The same for one map. */
@@ -26,6 +27,25 @@ export function sheetMark(sheet: SpriteSetData): string {
 /** A picture as it crosses, a PNG as base64. */
 export function pictureMark(picture: string): string {
   return signOf([picture])
+}
+
+/** A file, for whoever got it in pieces. */
+export function fileMark(bytes: Uint8Array): string {
+  let [one, two] = [0x811c9dc5, 0x1234567]
+  // By hand and four at once, or a long piece of music would cost a frame.
+  const whole = bytes.length & ~3
+  for (let i = 0; i < whole; i += 4) {
+    const word = bytes[i] | (bytes[i + 1] << 8) | (bytes[i + 2] << 16) | (bytes[i + 3] << 24)
+    one = Math.imul(one ^ word, 0x01000193)
+    one ^= one >>> 15
+    two = Math.imul(two ^ word, 0x5bd1e995)
+    two ^= two >>> 13
+  }
+  for (const byte of bytes.subarray(whole)) {
+    one = Math.imul(one ^ byte, 0x01000193)
+    two = Math.imul(two ^ byte, 0x5bd1e995)
+  }
+  return [one, two, bytes.length].map((part) => (mixed(part) >>> 0).toString(36)).join('-')
 }
 
 const WITH = '/'

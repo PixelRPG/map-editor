@@ -53,6 +53,7 @@ import { attachControlTouch } from './control-touch.ts'
 import { stampEventTimes } from './event-times.ts'
 import { attachLongPress } from './long-press.ts'
 import { attachMultiFingerTap } from './multi-finger-tap.ts'
+import { friendsSounds } from './friends-sounds.disk.ts'
 import { restWhenStill, watchInput } from './rest-when-still.ts'
 import { attachPinchZoom } from './pinch-zoom.ts'
 import { hasTouchscreen, watchHand } from './touch-seen.ts'
@@ -1210,6 +1211,7 @@ export class Engine extends Adw.Bin {
         if (this._rest) this._excaliburSubscriptions.push(this._rest)
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)
+        engine.setSoundShelf(friendsSounds())
         engine.setPlayerOptions(this._playerOptions)
         if (this._editHistories) engine.setEditHistories(this._editHistories)
         engine.setSaveStore(this._openSaveStore)

@@ -64,6 +64,7 @@ const SETUP = `(() => {
     own = mine
   })
   globalThis.said = {}
+  globalThis.ended = []
   /** Late by so many ms and without that share of what is fast: this machine alone has no such line. */
   const weathered = (line, { delayMs = 0, jitterMs = 0, loss = 0 }) => {
     if (!delayMs && !loss) return line
@@ -103,6 +104,7 @@ const SETUP = `(() => {
         ...options,
         onDevice: (line, { seat, isBack }) => {
           globalThis.lastIn = { seat, isBack }
+          line.events.on('ended', ({ by }) => globalThis.ended.push({ seat, by, at: new Date().toISOString() }))
           // As the maker does it: whoever gets lost has their seat, and their map, until they are back.
           globalThis.pixelrpg.together.lead(counted(weathered(line, weather), seat), { place: seat, isBack })
         },
@@ -251,7 +253,8 @@ export async function prepare(page) {
 
 export async function openWindow(peer, who = 'the window', { width, height } = SIZE) {
   const window = await openGjs(peer)
-  await window.evaluate(`open(${json(join(GAME, 'game-project.json'))}, ${width}, ${height})`)
+  const sounds = join(GAME, '..', '..', 'packages', 'engine')
+  await window.evaluate(`open(${json(join(GAME, 'game-project.json'))}, ${width}, ${height}, ${json(sounds)})`)
   await window.evaluate(SETUP)
   const shot = async () => Buffer.from(await window.evaluate('picture()'), 'base64')
   const say =

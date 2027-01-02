@@ -56,6 +56,7 @@ import { isMapDrawn } from './services/baked-chunks.ts'
 import { missedStopsOf } from './services/route-overlay.ts'
 import { findPlacementActor } from './services/selection-highlight.ts'
 import { wishSave } from './services/save-session.ts'
+import { blobShelf, type SoundShelf } from './services/sound-shelf.ts'
 import { setPictureSize } from './services/game-picture.ts'
 import {
   chosenLocale,
@@ -307,6 +308,7 @@ export class Engine {
       reducedMotion: () => this._reducedMotion,
       byWheel: (zoom, notches) => this.camera.byWheel(zoom, notches),
       audioSettings: () => playerOptions(this.excalibur),
+      soundShelf: () => this._soundShelf,
       saveStore: () => this.saveStore,
       isGuest: () => this._isGuest,
     })
@@ -463,7 +465,7 @@ export class Engine {
     this.detachPeerEditFlash = null
     this.stopOptions?.()
     this.stopOptions = null
-    const soundEnds = this.loader.disposeAudio()
+    const soundEnds = this.loader.sounds.end()
     this.excalibur.stop()
     this.setStatus(EngineStatus.READY)
     await soundEnds
@@ -1373,7 +1375,7 @@ export class Engine {
 
   /** Take the sounds in whose files came after the project was opened. */
   loadMissingSounds(): Promise<void> {
-    return this.loader.loadMissingSounds()
+    return this.loader.sounds.loadMissing()
   }
 
   private syncingSheets?: Promise<void>
@@ -1539,6 +1541,13 @@ export class Engine {
    */
   setSoundAssetRoot(root: string | undefined): void {
     this._soundAssetRoot = root
+  }
+
+  private _soundShelf: SoundShelf = blobShelf()
+
+  /** Where this host keeps the sounds that come from the device that leads a run. Absent = in memory, as a page can. Set before a project loads. */
+  setSoundShelf(shelf: SoundShelf): void {
+    this._soundShelf = shelf
   }
 
   private _openSaveStore: OpenSaveStore | null = null

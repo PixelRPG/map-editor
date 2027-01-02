@@ -9,7 +9,8 @@
  * close the game for ten seconds and come back, search, and buy something with
  * the coins of the mayor, while the leader walks about and does the rest. Once they
  * are together again the leader takes the tools into the run: the guest walks on,
- * and what is painted and its undo are on their screen. The
+ * what is painted and its undo are on their screen, and so is one edit of each other
+ * kind: people, tasks, a picture, music, sounds (`browser/edits-in-run.mjs`). The
  * two screens have to be the same whenever both stand. Then both walk about at
  * random for as long as `--stroll` says, and it tells how often the guest's hero
  * was put right. `--short` leaves out the search and ends when the guest has come back. `--late` is for there and back, on top of what this machine takes.
@@ -23,6 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { openChrome } from './browser/chrome.mjs'
 import { allSee, lateness, openPage, openWindow, SIZE } from './browser/devices.mjs'
+import { CANDLE_PRICE, editEachKind, GAME_MARK } from './browser/edits-in-run.mjs'
 import { finger } from './browser/finger.mjs'
 import { openFirefox } from './browser/firefox.mjs'
 import { child, GAME } from './browser/harvest-child.mjs'
@@ -143,20 +145,8 @@ const byFinger = (device, hand) => {
   }
 }
 
-/** The mark of the map on the screen, and of the project of the run: the same one wherever they are the same. */
+/** The mark of the map on the screen: the same one wherever it is the same. */
 const MARK = `Object.values(pixelrpg.together.game.marks(pixelrpg.excalibur.currentScene.mapResource.mapData.id, []).maps)[0]`
-const GAME_MARK = `pixelrpg.together.game.marks(pixelrpg.excalibur.currentScene.mapResource.mapData.id, []).game`
-const CANDLE_PRICE = 3
-/** Every cabbage is called something else from now on and a candle is cheaper, as after two edits in the library. */
-const EDIT = `(() => {
-  const { entityLibrary, items } = pixelrpg.gameProjectResource.data
-  const at = entityLibrary.findIndex(({ id }) => id === 'cabbage')
-  entityLibrary[at] = { ...entityLibrary[at], name: 'Big cabbage' }
-  const candle = items.findIndex(({ id }) => id === 'candle')
-  items[candle] = { ...items[candle], price: ${CANDLE_PRICE} }
-  pixelrpg.projectChanged()
-  return true
-})()`
 /** Takes the first tile of the first layer off the open map, as a stroke of the eraser does. */
 const ERASE = `(() => {
   const [layer] = pixelrpg.excalibur.currentScene.mapResource.mapData.layers
@@ -175,7 +165,7 @@ const HEROES_SHOWN = `pixelrpg.excalibur.currentScene.actors.filter((actor) =>
 /**
  * The leader builds while the guest plays on: both are on one map and stand. The guest
  * walks while the leader has the tools, a stroke, a new thing and the undo of each are on
- * both screens, two edits of the library are in the run of both, and the hero of the leader is back where it was.
+ * both screens, one edit of each other kind is at the guest, and the hero of the leader is back where it was.
  */
 async function buildMeanwhile({ leader, guest }, asGuest, home, picture) {
   const [before, theirs] = await Promise.all([leader.evaluate(MARK), guest.evaluate(MARK)])
@@ -200,10 +190,10 @@ async function buildMeanwhile({ leader, guest }, asGuest, home, picture) {
   await sees(guest, 'the map without that thing', `!${isThere(thing)} && ${MARK} === ${JSON.stringify(before)}`)
   const game = await leader.evaluate(GAME_MARK)
   await sees(guest, 'the game of the leader', `${GAME_MARK} === ${JSON.stringify(game)}`)
-  await leader.evaluate(EDIT)
-  const changed = await leader.evaluate(GAME_MARK)
-  if (changed === game) throw new Error('The edit of the library is not in the run of the leader')
-  await sees(guest, 'the edit of the library', `${GAME_MARK} === ${JSON.stringify(changed)}`)
+  await editEachKind({ leader, guest }, say)
+  // The mood takes its time.
+  await wait(1000)
+  await picture('other-things')
   await leader.evaluate('(pixelrpg.buildInRun(false), true)')
   await until(
     leader,
@@ -225,6 +215,15 @@ const WAYS_GONE = `Object.entries(globalThis.courses).map(([id, course]) => {
   const tiles = course.map(([, x, y, map]) => map + ' ' + Math.floor(x) + ',' + Math.floor(y))
   return id + ': ' + tiles.filter((tile, at) => tile !== tiles[at - 1]).slice(-${LAST_STEPS}).join(' · ')
 })`
+
+/** Why whoever plays along may see "One moment…": a map is not there yet, or the line is silent or broken. */
+const WAITS_FOR = `(() => {
+  const { onlooker, said, ended } = globalThis
+  if (!onlooker) return 'lines that ended: ' + JSON.stringify(ended) + ', has said: ' + JSON.stringify(said)
+  const { waitsSince, silence, problem } = onlooker
+  const since = waitsSince === null ? 'for no map' : 'for a map since ' + Math.round(performance.now() - waitsSince) + ' ms'
+  return 'waits ' + since + ', has heard nothing for ' + Math.round(silence.ms) + ' ms, problem: ' + problem + ', has said: ' + JSON.stringify(said)
+})()`
 
 /** Whether no hero has moved for half a second. */
 const STANDS = `Object.values(globalThis.courses).every((course) =>
@@ -505,6 +504,8 @@ try {
       const said = json({ map, hero, turn, dialogue, ask, paused, skipOffered, input, feet, bags, gold })
       const keys = await page.evaluate('pixelrpg.excalibur.input.keyboard.getKeys()').catch(() => null)
       problems.push(`${page.who}: ${said}, keys ${keys}`)
+      const waits = await page.evaluate(WAITS_FOR).catch(() => null)
+      if (waits) problems.push(`${page.who} ${waits}`)
       const ways = await page.evaluate(WAYS_GONE).catch(() => [])
       problems.push(...ways.map((way) => `${page.who} saw the way of ${way}`))
       await page

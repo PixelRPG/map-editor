@@ -7,6 +7,7 @@ import { resolveBuiltinSoundFile } from './builtin-sounds.ts'
 import { AUDIO_SETTING_DEFAULTS, type AudioSettingsValues, type MixLevels, mixLevels } from './audio-mix.ts'
 import type { AudioSettings } from './audio-settings.ts'
 import { endStream } from './end-stream.ts'
+import { MUSIC_CROSSFADE_MS } from './music-plan.ts'
 
 /**
  * The mixer channels. Music streams through two decks, `music` and `music-b`,
@@ -57,6 +58,22 @@ interface Deck {
   release: ReturnType<typeof setTimeout> | null
 }
 
+/** One entry of the bank, and where its file is. */
+interface Kept {
+  readonly entry: SoundEntry
+  readonly url: string
+}
+
+/** One that is decoded. */
+interface Effect extends Kept {
+  readonly sound: Sound<string>
+  isLoaded: boolean
+}
+
+const gainOf = ({ volume = 1 }: Pick<SoundEntry, 'volume'>) => volume
+
+const isLooped = ({ kind, loop }: SoundEntry) => loop ?? kind === 'music'
+
 /** Where the bytes of one bank entry live, or `undefined` when this host cannot say. */
 export type SoundUrlResolver = (entry: SoundEntry) => string | undefined
 
@@ -79,6 +96,12 @@ export function soundUrlResolver(
   }
 }
 
+/** How loud music is: its own volume times the one of the map or the area. */
+const mixOf = (entry: SoundEntry, volume = 1) => Math.min(1, Math.max(0, volume * gainOf(entry)))
+
+const isSameSound = (one: Kept, other: Kept) =>
+  one.url === other.url && one.entry.kind === other.entry.kind && isLooped(one.entry) === isLooped(other.entry)
+
 /** Voices that may sound at once, per channel. */
 const MAX_VOICES: Record<AudioChannel, number> = { music: 1, 'music-b': 1, sfx: 8 }
 
@@ -92,14 +115,17 @@ const MAX_VOICES: Record<AudioChannel, number> = { music: 1, 'music-b': 1, sfx: 
 export class AudioService implements AudioPlayer {
   private readonly logger = Logger.getInstance()
   private readonly manager: SoundManager<AudioChannel, string>
-  private readonly loaded = new Set<string>()
-  private readonly music = new Map<string, { entry: SoundEntry; url: string }>()
+  private readonly effects = new Map<string, Effect>()
+  private tracked = 0
+  /** They were replaced or deleted, and may still ring. Out of the manager they would ring past volume and mute. */
+  private ringing: Sound<string>[] = []
+  private readonly music = new Map<string, Kept>()
   private readonly decks: Deck[] = [
     { channel: 'music', audio: null, source: null, level: null, trim: null, release: null },
     { channel: 'music-b', audio: null, source: null, level: null, trim: null, release: null },
   ]
   private active = -1
-  private playing: MapMusic | null = null
+  private playing: (MapMusic & { readonly url: string }) | null = null
   private held = false
   private pending: Promise<void> | null = null
   private ready = false
@@ -111,37 +137,18 @@ export class AudioService implements AudioPlayer {
 
   constructor(
     entries: readonly SoundEntry[],
-    urlFor: SoundUrlResolver,
+    private readonly urlFor: SoundUrlResolver,
     private readonly settings?: AudioSettings,
   ) {
-    const sounds: Array<{ sound: Sound<string>; name: string; channel: AudioChannel; volume?: number }> = []
-    for (const entry of entries) {
-      const url = urlFor(entry)
-      if (url === undefined) {
-        this.logger.warn(`[AudioService] no file for sound "${entry.id}" (${entry.path})`)
-        continue
-      }
-      // Music streams, effects decode: a long file never reaches the synchronous decoder.
-      if (entry.kind === 'music') {
-        this.music.set(entry.id, { entry, url })
-        continue
-      }
-      sounds.push({
-        sound: new Sound({ name: entry.id, paths: [url], loop: entry.loop === true }),
-        name: entry.id,
-        channel: 'sfx',
-        ...(entry.volume !== undefined ? { volume: entry.volume } : {}),
-      })
-      this.loaded.add(entry.id)
-    }
     this.manager = new SoundManager<AudioChannel, string>({
       channels: [
         { name: 'music', maxConcurrentTracks: MAX_VOICES.music },
         { name: 'music-b', maxConcurrentTracks: MAX_VOICES['music-b'] },
         { name: 'sfx', maxConcurrentTracks: MAX_VOICES.sfx, voiceStealing: true },
       ],
-      sounds,
+      sounds: [],
     })
+    this.put(entries)
     this.applySettings()
     this.stopListening = settings?.onChanged(() => this.applySettings()) ?? null
   }
@@ -184,11 +191,75 @@ export class AudioService implements AudioPlayer {
   }
 
   /**
+   * From now on these are the sounds of the game, each where its file is now. What is the same
+   * plays on. A short sound that was replaced or is gone rings out, one that repeats stops, and
+   * music waits for {@link startMusic} or {@link stopMusic}, which fade it out.
+   */
+  async take(entries: readonly SoundEntry[]): Promise<void> {
+    this.ringing = this.ringing.filter((sound) => {
+      if (sound.isPlaying) return true
+      this.manager.untrack(sound)
+      return false
+    })
+    this.put(entries)
+    this.bendMusic()
+    await this.loadMissing()
+  }
+
+  /** The music that goes on may be louder now, or end after this time. */
+  private bendMusic(): void {
+    const { playing } = this
+    const deck = this.decks[this.active]
+    const kept = playing && this.music.get(playing.soundId)
+    if (!deck?.level || !deck.audio || kept?.url !== playing?.url || !kept) return
+    deck.audio.loop = isLooped(kept.entry)
+    this.rampLevel(deck.level, mixOf(kept.entry, playing?.volume), MUSIC_CROSSFADE_MS)
+  }
+
+  /** The bank is exactly `entries` afterwards. */
+  private put(entries: readonly SoundEntry[]): void {
+    const now = new Map(entries.flatMap((entry) => this.keptOf(entry) ?? []).map((kept) => [kept.entry.id, kept]))
+    for (const [id, effect] of this.effects) {
+      const kept = now.get(id)
+      if (kept && isSameSound(effect, kept)) {
+        this.effects.set(id, { ...effect, entry: kept.entry })
+        this.manager.setVolume(effect.sound, gainOf(kept.entry))
+        continue
+      }
+      this.effects.delete(id)
+      if (isLooped(effect.entry)) effect.sound.stop()
+      this.ringing.push(effect.sound)
+    }
+    this.music.clear()
+    for (const [id, kept] of now) {
+      // Music streams, effects decode: a long file never reaches the synchronous decoder.
+      if (kept.entry.kind === 'music') this.music.set(id, kept)
+      else if (!this.effects.has(id)) this.effects.set(id, this.effectOf(kept))
+    }
+  }
+
+  private keptOf(entry: SoundEntry): Kept | null {
+    const url = this.urlFor(entry)
+    if (url !== undefined) return { entry: structuredClone(entry), url }
+    this.logger.warn(`[AudioService] no file for sound "${entry.id}" (${entry.path})`)
+    return null
+  }
+
+  private effectOf({ entry, url }: Kept): Effect {
+    const sound = new Sound({ name: entry.id, paths: [], loop: isLooped(entry) })
+    // Said like this it is not judged by an ending, which a file of somebody else has none of.
+    sound.path = url
+    // By a name of its own, for the one before it may still ring.
+    this.manager.track(`${entry.id} ${++this.tracked}`, { sound, channel: 'sfx', volume: gainOf(entry) })
+    return { entry, url, sound, isLoaded: false }
+  }
+
+  /**
    * Decode every `sfx` entry. Idempotent. One that cannot be had is logged and
    * silent, the others play: no browser reads every kind of file.
    */
   load(): Promise<void> {
-    this.pending ??= Promise.all(this.manager.getSounds().map((sound) => this.loadOne(sound))).then(() => {
+    this.pending ??= this.loadAll().then(() => {
       this.ready = true
     })
     return this.pending
@@ -197,33 +268,39 @@ export class AudioService implements AudioPlayer {
   /** Try those again that could not be had: a file may have come since. */
   async loadMissing(): Promise<void> {
     await this.load()
-    const missing = this.manager.getSounds().filter(({ name }) => !this.loaded.has(name))
-    for (const sound of missing) this.loaded.add(sound.name)
-    await Promise.all(missing.map((sound) => this.loadOne(sound)))
+    await this.loadAll()
   }
 
-  private async loadOne(sound: Sound): Promise<void> {
+  private async loadAll(): Promise<void> {
+    await Promise.all([...this.effects.values()].filter(({ isLoaded }) => !isLoaded).map((one) => this.loadOne(one)))
+  }
+
+  private async loadOne(effect: Effect): Promise<void> {
     try {
-      await sound.load()
+      await effect.sound.load()
+      effect.isLoaded = true
     } catch (error) {
-      this.loaded.delete(sound.name)
-      this.logger.warn(`[AudioService] the sound "${sound.name}" stays silent: ${String(error ?? 'not readable here')}`)
+      const { id } = effect.entry
+      this.logger.warn(`[AudioService] the sound "${id}" stays silent: ${String(error ?? 'not readable here')}`)
     }
   }
 
   play(entry: SoundEntry, options?: PlaySoundOptions): void {
-    if (!this.ready || !this.loaded.has(entry.id)) return
-    this.manager.start(entry.id, options)
+    const effect = this.effects.get(entry.id)
+    if (this.ready && effect?.isLoaded) this.manager.start(effect.sound, options)
   }
 
   /** Stop one sound, or everything when no id is given. */
   stop(id?: string): void {
     if (id === undefined) this.manager.stop()
-    else if (this.loaded.has(id)) this.manager.stop(id)
+    else this.effects.get(id)?.sound.stop()
   }
 
   currentMusic(): MapMusic | null {
-    return this.playing
+    if (!this.playing) return null
+    const { url, ...music } = this.playing
+    // Another file, or none, under the same name is other music.
+    return this.music.get(music.soundId)?.url === url ? music : { soundId: '' }
   }
 
   /**
@@ -234,12 +311,18 @@ export class AudioService implements AudioPlayer {
    */
   startMusic(entry: SoundEntry, volume: number | undefined, fadeMs: number): void {
     const found = this.music.get(entry.id)
-    if (!this.ready || !found || typeof Audio === 'undefined') return
-    const mix = Math.min(1, Math.max(0, (volume ?? 1) * (found.entry.volume ?? 1)))
+    if (!this.ready || typeof Audio === 'undefined') return
+    // Its file is still on its way, or missing, and nobody waits with the music of somewhere else.
+    if (!found) {
+      this.stopMusic(fadeMs)
+      return
+    }
+    const { url } = found
+    const mix = mixOf(found.entry, volume)
     const previous = this.active >= 0 ? this.decks[this.active] : null
-    if (previous?.level && this.playing?.soundId === entry.id) {
+    if (previous?.level && this.playing?.soundId === entry.id && this.playing.url === url) {
       this.rampLevel(previous.level, mix, fadeMs)
-      this.playing = { soundId: entry.id, ...(volume !== undefined ? { volume } : {}) }
+      this.playing = { soundId: entry.id, url, ...(volume !== undefined ? { volume } : {}) }
       return
     }
     const index = this.active === 0 ? 1 : 0
@@ -247,8 +330,8 @@ export class AudioService implements AudioPlayer {
     this.releaseDeck(deck)
     const channel = this.manager.getChannel(deck.channel)
     const context = channel.audioContext
-    const audio = new Audio(found.url)
-    audio.loop = found.entry.loop !== false
+    const audio = new Audio(url)
+    audio.loop = isLooped(found.entry)
     const source = context.createMediaElementSource(audio)
     const level = context.createGain()
     level.gain.value = mix
@@ -273,7 +356,7 @@ export class AudioService implements AudioPlayer {
     if (!this.held) this.roll(audio, entry.id)
     if (previous) this.fadeOut(previous, fadeMs)
     this.active = index
-    this.playing = { soundId: entry.id, ...(volume !== undefined ? { volume } : {}) }
+    this.playing = { soundId: entry.id, url, ...(volume !== undefined ? { volume } : {}) }
   }
 
   private rampLevel(level: GainNode, value: number, fadeMs: number): void {

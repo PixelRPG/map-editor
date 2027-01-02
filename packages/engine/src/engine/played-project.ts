@@ -32,6 +32,7 @@ import { RemoteCursorRenderer } from '../sync/index.ts'
 import { AssistantPresenceController } from '../services/assistant-presence.ts'
 import { HeroFollow } from '../services/hero-follow.ts'
 import { chosenLocale, playerOptions } from '../services/player-options.ts'
+import { blobShelf } from '../services/sound-shelf.ts'
 import { CommandHistory } from './command-history.ts'
 import { EditOperations } from './edit-operations.ts'
 import { EditorCamera } from './editor-camera.ts'
@@ -200,6 +201,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     },
     on: (map, work) => otherMaps.on(map, work),
   })
+  const shelf = blobShelf()
   const loader = new ProjectLoader({
     excalibur: excalibur as unknown as ExcaliburEngine,
     events,
@@ -209,6 +211,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
     playLocale: (languages) => chosenLocale(playerOptions(excalibur as unknown as ExcaliburEngine), languages),
     localPlayerId: () => 'local',
     saveStore: () => engine.saveStore,
+    soundShelf: () => shelf,
     reducedMotion: () => (engine as unknown as { _reducedMotion?: boolean })._reducedMotion ?? false,
     isGuest: () => (engine as unknown as { _isGuest?: boolean })._isGuest ?? false,
   })
