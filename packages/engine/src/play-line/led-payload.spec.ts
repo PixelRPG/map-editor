@@ -4,7 +4,7 @@ import { type Engine, Scene } from 'excalibur'
 import { setWorldAlive } from '../services/runtime-mode.ts'
 import { type Seat, seatPlayers } from '../services/seats.ts'
 import { ENTITY_UPSERT_KIND, GAME_SYSTEMS_SET_KIND } from '../sync/project-operations.ts'
-import { mayChangeProjectNow } from './edit-in-run.ts'
+import { mayChangeProjectNow } from './led-payload.ts'
 
 const ME: Seat = { playerId: 'me', source: { kind: 'keyboard', part: 'whole' } }
 const MIA: Seat = { playerId: 'mia', source: { kind: 'line', name: 'Mia' } }

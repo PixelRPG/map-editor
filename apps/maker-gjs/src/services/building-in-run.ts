@@ -2,7 +2,7 @@ import type { BuiltRun } from '@pixelrpg/gjs'
 
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import { Matter } from './matters.ts'
-import { editWaitsToastText, friendsPlayOnToastText, nextRunToastText } from './run-toast-texts.ts'
+import { friendsPlayOnToastText, nextRunToastText } from './run-toast-texts.ts'
 import type { TestRun } from './test-run.ts'
 
 export interface BuildingInRunHost {
@@ -50,12 +50,6 @@ export class BuildingInRun {
     if (this.who !== 'with-friends') return true
     this._host.sayStopFirst()
     return false
-  }
-
-  /** A change that waits for the end of the run was not made. */
-  editWaits(): void {
-    const { toasts } = this._host
-    toasts.about(Matter.BuildingInRun, () => toasts.showToast(editWaitsToastText()))
   }
 
   /** Said once in a run for each, so there has to be time to read it. */

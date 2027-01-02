@@ -106,13 +106,13 @@ export class AssistantInApp {
       store.steps.put(records.filter(({ after }) => after))
       for (const { mapId, sheets } of step.painted) store.mapSheets.attach(mapId, sheets.come)
     }
-    const { answer: waits, step: made } = store.steps.keep(() => {
-      const done = edits.length > 0 ? store.stepOnMaps(edits, ASSISTANT_PEER_ID, bring) : bring()
-      if (typeof done === 'string') return done
+    const { answer: isDone, step: made } = store.steps.keep(() => {
+      if (edits.length === 0) bring()
+      else if (!store.stepOnMaps(edits, ASSISTANT_PEER_ID, bring)) return false
       store.steps.put(records.filter(({ after }) => !after).toReversed())
-      return null
+      return true
     })
-    if (waits) return { problem: { kind: waits } }
+    if (!isDone) return { problem: { kind: 'busy' } }
     for (const { mapId, sheets } of step.painted) for (const id of sheets.go) store.mapSheets.takeOff(mapId, id)
 
     const built: Built = { did: step, edits, step: made, isUndo: step.isUndo === true }

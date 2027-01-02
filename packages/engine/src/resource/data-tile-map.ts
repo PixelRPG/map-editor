@@ -1,9 +1,8 @@
 import { type Tile, TileMap } from 'excalibur'
-import { isInBounds } from '../services/map-bounds.ts'
-import type { PlaneOptions } from './plane-tile-map.ts'
+import { isInBounds, type MapBounds, mapLeft, mapTop } from '../services/map-bounds.ts'
+import { type Plane, type PlaneOptions, sizeTo } from './plane-tile-map.ts'
 
 type Position = { -readonly [K in 'x' | 'y']: Tile[K] }
-type Size = { -readonly [K in 'columns' | 'rows']: TileMap[K] }
 
 /**
  * A plane of a map that nobody looks at. It says it is as big as the map but
@@ -11,13 +10,17 @@ type Size = { -readonly [K in 'columns' | 'rows']: TileMap[K] }
  * tile to write a cell, and building all of a big map for one stroke would
  * stop the app for a moment. Never add it to a scene that is drawn.
  */
-export class DataTileMap extends TileMap {
-  readonly origin: Readonly<{ x: number; y: number }>
+export class DataTileMap extends TileMap implements Plane {
+  origin: Readonly<{ x: number; y: number }> = { x: 0, y: 0 }
 
   constructor(options: PlaneOptions) {
     super({ ...options, columns: 1, rows: 1 })
-    Object.assign(this as Size, { columns: options.columns, rows: options.rows })
-    this.origin = { x: options.origin?.x ?? 0, y: options.origin?.y ?? 0 }
+    this.moveEdges(options)
+  }
+
+  moveEdges(bounds: MapBounds): void {
+    sizeTo(this, bounds)
+    this.origin = { x: mapLeft(bounds), y: mapTop(bounds) }
   }
 
   override getTile(x: number, y: number): Tile | null {

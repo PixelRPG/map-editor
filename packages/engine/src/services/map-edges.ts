@@ -17,13 +17,7 @@ import {
   nearestInBounds,
 } from './map-bounds.ts'
 import { type MapContent, type PackedTiles, runsInside, unpackTiles } from './map-cut.ts'
-import {
-  cellKeys,
-  copyTileSprite,
-  parseShadowCoordKey,
-  shadowCoordKey,
-  type TileSprite,
-} from './map-editor-shadow.service.ts'
+import { copyTileSprite, parseShadowCoordKey, shadowCoordKey, type TileSprite } from './map-editor-shadow.service.ts'
 import type { TileHistory } from './tile-history.ts'
 import { addCells, sharedCells, unzonedCells } from './zone-cells.ts'
 
@@ -47,14 +41,17 @@ export function cellsOutside(bounds: MapBounds, other: MapBounds): MapCell[] {
   return cells
 }
 
-/** Make everything on `map` fit its new edges, with `brought` and what was painted there on the `added` cells. */
+/**
+ * Make everything on `map` fit its new edges, with `brought` and what was painted there on the cells that are
+ * new since it had the edges `before`.
+ */
 export function settleOn(
   map: MapData,
-  added: readonly MapCell[],
+  before: MapBounds,
   brought: ReadonlyMap<string, CellStacks>,
   history: TileHistory,
 ): void {
-  const isNew = cellKeys(added)
+  const isNew = (x: number, y: number) => isInBounds(map, x, y) && !isInBounds(before, x, y)
   for (const layer of map.layers) settleLayer(layer, map, isNew, new Map(brought.get(layer.id)), history)
   map.objectPlacements = map.objectPlacements?.map((thing) => {
     if (isInBounds(map, thing.tileX, thing.tileY)) return thing
@@ -69,21 +66,20 @@ export function settleOn(
 function settleLayer(
   layer: LayerData,
   map: MapBounds,
-  isNew: ReadonlySet<string>,
+  isNew: (x: number, y: number) => boolean,
   stacks: CellStacks,
   history: TileHistory,
 ): void {
   for (const cell of history.cellsOf(layer.id)) {
+    if (!isNew(cell.tileX, cell.tileY)) continue
     const key = shadowCoordKey(cell.tileX, cell.tileY)
-    if (!isNew.has(key)) continue
     history.setMissingGround(cell, stacks.get(key) ?? [])
     stacks.set(key, history.shown(cell) ?? [])
   }
-  const kept = (layer.sprites ?? []).filter(({ x, y }) => isInBounds(map, x, y) && !isNew.has(shadowCoordKey(x, y)))
-  const sprites: SpriteDataMap[] = kept
+  const sprites: SpriteDataMap[] = (layer.sprites ?? []).filter(({ x, y }) => isInBounds(map, x, y) && !isNew(x, y))
   for (const [key, stack] of stacks) {
-    if (!isNew.has(key)) continue
     const { tileX: x, tileY: y } = parseShadowCoordKey(key)
+    if (!isNew(x, y)) continue
     for (const sprite of stack) sprites.push({ x, y, ...copyTileSprite(sprite) })
   }
   if (sprites.length > 0 || layer.sprites) layer.sprites = sprites

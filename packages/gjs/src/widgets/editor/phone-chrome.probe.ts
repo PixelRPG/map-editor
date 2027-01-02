@@ -676,11 +676,11 @@ export function overflowMenu(
 }
 
 /**
- * Where the "⋯" of a phone ends when it has all it can have before a game runs: a list of maps, two who can
- * play and a proposal that waits, in letters `scale` times as large. GTK makes it higher than the
- * window where it has to, so nobody would see it scroll here.
+ * Where the "⋯" of a phone ends when it has all it can have: a list of maps, two who can play and a
+ * proposal that waits, and the same for somebody who builds while friends play on, in letters `scale`
+ * times as large. GTK makes it higher than the window where it has to, so nobody would see it scroll here.
  */
-export function phoneMenuEnd(scale: number): { usual: number; whileOneWaits: number } {
+export function phoneMenuEnd(scale: number): { usual: number; whileOneWaits: number; withFriends: number } {
   const settings = Gtk.Settings.get_default()
   if (!settings) throw new Error('No screen')
   const usualLetters = settings.gtk_xft_dpi
@@ -699,6 +699,8 @@ export function phoneMenuEnd(scale: number): { usual: number; whileOneWaits: num
   const proposals = new Gio.SimpleAction({ name: 'show-proposals' })
   const actions = new Gio.SimpleActionGroup()
   actions.add_action(proposals)
+  const beginning = new Gio.SimpleAction({ name: 'show-beginning', enabled: false })
+  actions.add_action(beginning)
   window.insert_action_group('win', actions)
   const endWith = (isWaiting: boolean): number => {
     proposals.enabled = isWaiting
@@ -710,7 +712,10 @@ export function phoneMenuEnd(scale: number): { usual: number; whileOneWaits: num
     button.popdown()
     return end
   }
-  const ends = { usual: endWith(false), whileOneWaits: endWith(true) }
+  const before = { usual: endWith(false), whileOneWaits: endWith(true) }
+  editor.setBuiltInRun('with-friends')
+  beginning.enabled = true
+  const ends = { ...before, withFriends: endWith(true) }
   window.destroy()
   settings.gtk_xft_dpi = usualLetters
   return ends

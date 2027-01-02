@@ -2,7 +2,7 @@ import type { Command, CommandDirection } from '../commands/types.ts'
 import { heardEdit } from '../sync/session-controller.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
-import { mayChangeInRun } from './edit-in-run.ts'
+import { isLedKind } from './led-payload.ts'
 import type { EditWord } from './messages.ts'
 
 export interface EditsOfRunHost {
@@ -38,7 +38,8 @@ export class EditsOfRun {
   }
 
   hear(command: Command, direction: CommandDirection, mapId = this.host.shownMapId()): void {
-    if (mapId !== undefined && mayChangeInRun(command))
+    // What is no step of anybody has no word on the line.
+    if (mapId !== undefined && isLedKind(command.kind))
       this.host.tell({ mapId, ...heardEdit(command, direction), direction })
   }
 }

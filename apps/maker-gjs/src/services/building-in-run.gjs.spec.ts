@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { BuildingInRun, type BuildingInRunHost } from './building-in-run.ts'
 import { type Matter, Matters } from './matters.ts'
-import { editWaitsToastText, friendsPlayOnToastText, nextRunToastText } from './run-toast-texts.ts'
+import { friendsPlayOnToastText, nextRunToastText } from './run-toast-texts.ts'
 
 export default async () => {
   await describe('the window while somebody builds in a run', async () => {
@@ -73,12 +73,9 @@ export default async () => {
       expect(open).toStrictEqual([])
     })
 
-    await it('says one thing at a time: that a change waits takes the place of the first words', async () => {
+    await it('says one thing at a time: what waits for the next run takes the place of the first words', async () => {
       const { building, open } = setUp()
       building.set(true)
-      building.editWaits()
-      building.editWaits()
-      expect(open).toStrictEqual([editWaitsToastText()])
       for (const what of ['picture', 'sound', 'map'] as const) {
         building.waitsForNextRun(what)
         expect(open).toStrictEqual([nextRunToastText(what)])

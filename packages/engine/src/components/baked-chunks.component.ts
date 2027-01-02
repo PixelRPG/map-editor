@@ -56,10 +56,12 @@ export class BakedChunksComponent extends Component {
   public budgetMs = 12
   /** Whether the last draw showed a flat colour somewhere instead of the tiles; also before the first. */
   public isUnfinished = true
-  /** Grows with every change of what the tiles show. */
-  public revision = 0
 
-  constructor(public readonly grid: ChunkGrid) {
+  constructor(
+    public readonly grid: ChunkGrid,
+    /** Grows with every change of what the tiles show. */
+    public revision = 0,
+  ) {
     super()
     this.scratchDistance = new Float64Array(chunkCount(grid))
     this.markAllDirty()

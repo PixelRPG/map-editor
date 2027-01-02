@@ -153,6 +153,15 @@ export default async () => {
       expect(sceneWordIn(over({ ...word, map: null }))?.map).toBe(null)
     })
 
+    await it('says where something lies on a map that begins left of zero', async () => {
+      const { scene, atMs, traces, cast } = whole
+      const at = { tileX: -3, tileY: -2 }
+      const trace = { ...traces[0], ...at }
+      const drop = { key: 1, is: { drop: { id: 'd', itemId: 'gem', ...at, layerId: 'ground' } } }
+      const read = stepIn(over({ scene, atMs, traces: [trace], cast: { ...cast, others: [drop] } }))
+      expect([read?.traces, read?.cast?.others]).toStrictEqual([[trace], [drop]])
+    })
+
     await it('says who plays on another map, and leaves out whoever cannot be read', async () => {
       const ben = { playerId: 'player-2', number: 2, mapId: 'cave', name: 'Ben', hearts: { hp: 0, maxHp: 5 } }
       const mia = { playerId: 'local', number: 1, mapId: 'cave' }

@@ -42,7 +42,7 @@ export interface MapSettingsHost {
   /** The map that is selected on the World page, whatever page is open. */
   selected(): { readonly id: string } | null
   /** Whether something has to wait because a run is played on the maps, here or from another device. It says so then. */
-  run(): Pick<OwnRun, 'waitsForStop' | 'waitsForTools'> & { readonly building: Pick<OwnRun['building'], 'who'> }
+  run(): Pick<OwnRun, 'waitsForTools'> & { readonly building: Pick<OwnRun['building'], 'who'> }
   newThings(): Pick<NewThings, 'reportSystemTurnedOn'>
   /** Put down what the pencil is drawing just now. */
   finishStroke(): void
@@ -142,7 +142,7 @@ export class MapSettings {
 
   /** `loss`: what the person was told would go. */
   resize(mapId: string, { change, loss }: MapSizeAnswer): void {
-    if (this._host.run().waitsForStop()) return
+    if (this._host.run().waitsForTools()) return
     const { store, toasts } = this._host
     const resource = store.resource?.maps.get(mapId)
     if (!resource?.mapData || !store.data) return
@@ -167,7 +167,7 @@ export class MapSettings {
 
   /** Lay another ground on the open map, and offer the way back. */
   layGround(mapId: string, ground: PictureRef): void {
-    if (this._host.run().waitsForStop()) return
+    if (this._host.run().waitsForTools()) return
     const { store, toasts } = this._host
     this._host.finishStroke()
     const step = layGround(store, mapId, ground)
@@ -183,7 +183,7 @@ export class MapSettings {
     const { store, toasts } = this._host
     return {
       undo: () => {
-        if (this._host.run().waitsForStop()) return
+        if (this._host.run().waitsForTools()) return
         if (!store.undoStep(mapId, step)) toasts.showToast(_('Somebody has built there since, so it stays.'))
       },
       left: () => store.isNewestStep(mapId, step),
@@ -245,7 +245,7 @@ export class MapSettings {
   private async _presentGround(): Promise<void> {
     const { store, window, toasts } = this._host
     const mapId = this._shown
-    if (!mapId || this._host.run().waitsForStop()) return
+    if (!mapId || this._host.run().waitsForTools()) return
     this._host.finishStroke()
     const grounds = await groundsFor(store, mapId)
     // The pictures take a moment.
@@ -257,7 +257,7 @@ export class MapSettings {
   /** The open map in the editor, the selected one everywhere else. */
   private _presentSize(change?: SideChange): void {
     const { store, window } = this._host
-    if (this._host.run().waitsForStop()) return
+    if (this._host.run().waitsForTools()) return
     const isOpen = this._host.page() === 'map'
     const { project, data } = store
     const mapId = isOpen ? this._shown : this._host.selected()?.id
