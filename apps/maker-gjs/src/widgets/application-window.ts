@@ -207,13 +207,12 @@ const GOODBYE_LIMIT_MS = 4_000
  * link from.
  *
  * Structural rather than an import of `Application`: the application
- * module imports this one, and the window only needs two methods. Every
- * call site duck-types before using it, so a window hosted by a plain
+ * module imports this one, and the window only needs this method. It is
+ * duck-typed before use, so a window hosted by a plain
  * `Adw.Application` (Storybook, the action specs) simply has no links.
  */
 interface JoinIntentSource {
   consumePendingIntent(): { kind: string; roomId: string } | null
-  connect(signal: 'pixelrpg-intent', handler: (source: unknown, kind: string, roomId: string) => void): number
 }
 
 /** The names of the pages, at the top or on a phone at the bottom, whichever is shown. */
@@ -270,6 +269,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   declare _connection_label: Gtk.Label
 
   private signals = new SignalScope()
+  /** What hears of the app and the person, also while the window is not shown; ends when it goes for good. */
+  private _untilGone = new SignalScope()
   private readonly _toasts = new WindowToasts(this, {
     overlays: () => ({ toast: this._toast_overlay, kept: this._kept_overlay, top: this._top_overlay }),
     map: {
@@ -1747,18 +1748,19 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const stays = !this.mayClose() || super.vfunc_close_request()
     if (!stays) {
       void this.goodbye()
-      this._disposeLastFocus()
+      this._endForGood()
     }
     return stays
   }
 
   destroy(): void {
-    this._disposeLastFocus()
+    this._endForGood()
     super.destroy()
   }
 
   /** Before GTK takes the window apart: `last-focus.ts`. */
-  private _disposeLastFocus(): void {
+  private _endForGood(): void {
+    this._untilGone.disconnectAll()
     this.set_visible(false)
     disposeLastFocus(this)
   }
@@ -1913,12 +1915,14 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
    *
    * Wired from the constructor, NOT from `_wireViewSignals`: the
    * application outlives any single `vfunc_map`, so connecting under
-   * the window's `SignalScope` would stack a handler per remap.
+   * `signals` would stack a handler per remap. It ends with the window:
+   * the app lives on while a closed one says goodbye, and a link that
+   * arrives then is for the new window alone.
    */
   private _wireJoinIntent(): void {
-    const app = this.application as unknown as JoinIntentSource | null
-    if (typeof app?.connect !== 'function') return
-    app.connect('pixelrpg-intent', (_app: unknown, kind: string, roomId: string) => {
+    const app = this.application
+    if (!app) return
+    this._untilGone.connect(app, 'pixelrpg-intent', (_app: unknown, kind: string, roomId: string) => {
       if (kind === 'join' && roomId) this._session.presentJoin(roomId)
     })
   }
@@ -1938,11 +1942,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
    *
    * Wired from the constructor for the same reason as the roster chips:
    * the identity service outlives any single `vfunc_map`, so a remap
-   * under the window's `SignalScope` would stack a second handler.
+   * under `signals` would stack a second handler.
    */
   private _wireCollabIdentity(): void {
     for (const property of ['display-name', 'colour'] as const) {
-      this._collabIdentity.connect(`notify::${property}`, () => this._session.refreshLocalIdentity())
+      this._untilGone.connect(this._collabIdentity, `notify::${property}`, () => this._session.refreshLocalIdentity())
     }
     // Preferences › Together › "AI collaborator" and the live pause are
     // two views of one value: the preference seeds the action at
@@ -1950,7 +1954,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     // Three controls (Preferences, Together, the primary menu) that
     // each kept their own copy is how two of them end up lying.
     this._applyAssistantPreference()
-    this._collabIdentity.connect('notify::assistant-enabled', () => this._applyAssistantPreference())
+    this._untilGone.connect(this._collabIdentity, 'notify::assistant-enabled', () => this._applyAssistantPreference())
   }
 
   private _applyAssistantPreference(): void {

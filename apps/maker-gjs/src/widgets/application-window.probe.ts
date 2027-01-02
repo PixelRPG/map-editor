@@ -218,6 +218,26 @@ export async function refusedClose(): Promise<{ refused: number; closed: number 
   return { refused, closed: goodbyes }
 }
 
+/** What a window hears of links and of the person's name before and after it closed; `way`: by the person, or by the app. */
+export function heardAfterClosing(way: 'close' | 'destroy'): string[] {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const heard: string[] = []
+  const session = internals._session as unknown as { presentJoin(room: string): void; refreshLocalIdentity(): void }
+  session.presentJoin = (room) => void heard.push(room)
+  session.refreshLocalIdentity = () => void heard.push('name')
+  const { _collabIdentity: person } = internals as unknown as { _collabIdentity: CollabIdentityService }
+  const link = (room: string) =>
+    GObject.signal_emit_by_name(application as Adw.Application, 'pixelrpg-intent', 'join', room)
+  link('before')
+  person.notify('display-name')
+  window[way]()
+  link('after')
+  person.notify('display-name')
+  return heard
+}
+
 /** Close the window while the World page waits for its refresh; report the timer before and after. */
 export function atlasTimerAfterClosing(): { waiting: boolean; left: number } {
   const { window, internals } = openWindow()
