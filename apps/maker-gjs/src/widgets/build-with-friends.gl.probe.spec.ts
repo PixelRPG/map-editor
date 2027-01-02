@@ -1,6 +1,6 @@
 /**
  * Somebody builds while friends play on: layers from their rows and the size of the map by its edge change
- * at once. Needs GTK and a display with GL.
+ * at once, and so do the other maps. Needs GTK and a display with GL.
  */
 
 import { describe, expect, it } from '@gjsify/unit'
@@ -26,6 +26,22 @@ export default async () => {
           locked: done,
           deleted: { ...done, said: ['Deleted “Ground”'] },
           resized: { ...done, said: ['The map now has 36 × 26 tiles'] },
+        })
+      },
+      PATIENT,
+    )
+
+    await it(
+      'goes on building on another map, and the friend plays on',
+      async () => {
+        const tools = { page: 'map', isBuilding: true }
+        expect(await probe.buildElsewhere()).toStrictEqual({
+          there: { ...tools, title: 'The inn', played: ['inn', 'village player-2'] },
+          edits: [true, true],
+          plays: { page: 'map', isBuilding: false, title: 'The inn', played: ['inn local', 'village player-2'] },
+          back: { ...tools, title: 'Village square', played: ['village player-2'] },
+          said: ['Your friends keep playing. You can paint and place things.'],
+          isSameRun: true,
         })
       },
       PATIENT,

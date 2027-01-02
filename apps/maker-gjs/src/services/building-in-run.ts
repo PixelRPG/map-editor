@@ -6,7 +6,7 @@ import { friendsPlayOnToastText, nextRunToastText } from './run-toast-texts.ts'
 import type { TestRun } from './test-run.ts'
 
 export interface BuildingInRunHost {
-  readonly run: Pick<TestRun, 'isBuilding' | 'setBuilding'>
+  readonly run: Pick<TestRun, 'hasMap' | 'isBuilding' | 'setBuilding'>
   readonly toasts: Pick<WindowToasts, 'about' | 'settle' | 'showNotice' | 'showToast'>
   /** Say that the game has to be stopped first. */
   sayStopFirst(): void
@@ -45,8 +45,13 @@ export class BuildingInRun {
     else toasts.settle(Matter.BuildingInRun, Matter.StopFirst)
   }
 
-  /** The run of the friends is on this map, so no other opens. Alone one builds on any map of the same world. */
-  mayOpenAnother(): boolean {
+  /** The friends play on where they are. Only a map that was made meanwhile does not open: none of them has it. */
+  mayOpen(mapId: string): boolean {
+    return (this.who === 'with-friends' && this._host.run.hasMap(mapId)) || this.mayChangeMaps()
+  }
+
+  /** Maps come and go for friends with the next run. Alone one does everything in the same world. */
+  mayChangeMaps(): boolean {
     if (this.who !== 'with-friends') return true
     this._host.sayStopFirst()
     return false

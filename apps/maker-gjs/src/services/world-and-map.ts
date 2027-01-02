@@ -26,8 +26,8 @@ export interface WorldAndMapHost {
   saveEdits(): void
   /** Whether the map belongs to a run that somebody plays, here or from another device (`OwnRun.hasTheMap`). */
   isRunPlayed(): boolean
-  /** Another map than the one that was open last may come now. `false` has said why. */
-  mayOpenAnother(): boolean
+  /** Whether another map than the one that was open last may come now, see `BuildingInRun.mayOpen`. */
+  mayOpen(mapId: string): boolean
 }
 
 export interface WorldAndMapParts {
@@ -57,7 +57,7 @@ export class WorldAndMap {
       engine: () => engines.engine,
       isWorldFree: () => this._isWorldFree(),
       isMapFree: () => this._isMapFree(),
-      mayEnter: (mapId) => mapId === scenes.currentSceneId || _host.mayOpenAnother(),
+      mayEnter: (mapId) => mapId === scenes.currentSceneId || _host.mayOpen(mapId),
       warmUp: async (mapId) => {
         const path = _host.projectPath()
         if (!path || !scenes.getScene(mapId)) return null
@@ -193,7 +193,7 @@ export class WorldAndMap {
     return router.currentView === 'map' && !isBusy && !window.get_visible_dialog()
   }
 
-  /** The world somebody builds alone in goes on to another map, still below World. `null` when that did not open. */
+  /** Whoever builds in a run goes on to another map of its world, still below World. `null` when that did not open. */
   private async _goOnTo(path: string, mapId: string): Promise<Engine | null> {
     const { engines, saveEdits } = this._host
     if (engines.engine?.currentMapId !== mapId) {

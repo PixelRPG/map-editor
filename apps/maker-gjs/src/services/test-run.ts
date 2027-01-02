@@ -12,6 +12,7 @@ export type TestRunEngine = Pick<
   | 'buildInRun'
   | 'friendsLeft'
   | 'holdWorld'
+  | 'isMapOfRun'
   | 'isRunOver'
   | 'isWorldAlive'
   | 'isWorldHeld'
@@ -103,6 +104,11 @@ export class TestRun {
   /** While one builds in it, show the map as the game begins, or the world as it is by now. */
   showBeginning(isShown: boolean): void {
     this.engine()?.setShowBeginning(isShown)
+  }
+
+  /** Whether the run that is on has this map, or one was made while friends play. */
+  hasMap(mapId: string): boolean {
+    return this.engine()?.isMapOfRun(mapId) ?? true
   }
 
   /** The last friend left a run that is built in. */

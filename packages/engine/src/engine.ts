@@ -1274,6 +1274,11 @@ export class Engine {
     return this.run.isOver
   }
 
+  /** Whether that map can be opened in the run that is on with friends in it: one that was made since, none of them has. */
+  isMapOfRun(mapId: string): boolean {
+    return this.loader.isMapOfRun(mapId)
+  }
+
   /** See {@link RunControl.whenMapIsFree}. */
   whenMapIsFree(): Promise<void> | null {
     return this.run.whenMapIsFree()

@@ -1484,9 +1484,9 @@ export class SceneEditor extends Adw.Bin {
       root.append_section(null, music)
     }
 
-    // A canvas too narrow for the name keeps the list of maps here. The run of friends is on this one.
+    // A canvas too narrow for the name keeps the list of maps here.
     const maps = this._mapSwitcher.maps
-    if (mayEdit && this._builtInRun !== 'with-friends' && !this._mapSwitcher.visible && maps.length > 1) {
+    if (mayEdit && !this._mapSwitcher.visible && maps.length > 1) {
       const submenu = new Gio.Menu()
       for (const map of maps) {
         const item = Gio.MenuItem.new(map.name.replaceAll('_', '__'), null)

@@ -4,11 +4,12 @@ import { GameSaveStateComponent } from '../components/game-save-state.component.
 import { PlayerSessionComponent } from '../components/player-session.component.ts'
 import { SpawnOverrideComponent } from '../components/spawn-override.component.ts'
 import { isBuiltAlone } from '../services/building-alone.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
 import { addHero, type HeroWorld } from '../services/come-in.ts'
 import { arriveAt, whose } from '../services/hero-arrival.ts'
 import { takeAcross, takeHeroOff } from '../services/hero-leaves.ts'
 import { placeBesideHero, placesWithFirst } from '../services/hero-places.ts'
-import type { HeroStart } from '../services/hero-start.ts'
+import { type HeroStart, heroStart } from '../services/hero-start.ts'
 import { hasHeroInRun, heroesIn, heroOf, isHeroOf, isHeroOn, standingOf } from '../services/heroes.ts'
 import { mapWaitingFor, waitedForOn, waitFor } from '../services/map-waits.ts'
 import { isBuiltInRun } from '../services/runtime-mode.ts'
@@ -27,6 +28,8 @@ export interface SeatedHeroesWorld extends HeroWorld {
   readonly brings?: readonly string[]
   /** Whether the map this player goes on on is still being opened, see `ProjectLoader.waitWhereTheyWere`. */
   isOnTheirWay?(playerId: string): boolean
+  /** Where one comes in through a door, the likeliest first (`waysInto`). */
+  readonly doorsHere?: () => readonly TileCoord[]
 }
 
 /**
@@ -37,7 +40,8 @@ export interface SeatedHeroesWorld extends HeroWorld {
  * Before a run they only wait there, hidden; `PlayerSystem` puts everybody
  * where the run begins. Who comes while it is on stands beside the first hero, with
  * what the save record knows of them: bag, gold and gear were always there, their
- * hearts and the like were written into it when they left.
+ * hearts and the like were written into it when they left. While the first player builds
+ * they stand on the map that is built, where a game would begin there.
  *
  * Whoever is away for a moment (`isAway`) comes back to the map they were on, if it is
  * still played: beside the first player, or where they were if that one is elsewhere.
@@ -134,7 +138,7 @@ export class SeatedHeroesSystem extends System {
     const first = heroOf(scene, this.game.localPlayerId)
     const { mapResource, events, componentRegistry: registry } = this.game
     const away = SessionState.get(scene, BuilderAwayComponent)
-    const at = first ? standingOf(first) : (this.whereTheyLooked(away, playerId) ?? this.whereTheyWere(scene, playerId))
+    const at = first ? standingOf(first) : this.whereWithoutFirst(scene, away, playerId)
     if (!at) return
     waitFor(scene, playerId, false)
     const hero = addHero(scene, this.game, playerId, at)
@@ -150,6 +154,13 @@ export class SeatedHeroesSystem extends System {
     arriveAt({ scene, mapResource, events }, hero, place)
     // The others may be in the middle of a fight there.
     if (!first) events.emit(EngineEvent.PLAYER_BACK, { playerId })
+  }
+
+  private whereWithoutFirst(scene: Scene, away: BuilderAwayComponent | null, playerId: string): HeroStart | null {
+    const before = this.whereTheyLooked(away, playerId) ?? this.whereTheyWere(scene, playerId)
+    if (before || !isBuiltInRun(scene)) return before
+    // Somebody new while the first player builds here: as a game begins.
+    return heroStart(scene, this.game.mapResource, this.game.doorsHere ?? (() => []))
   }
 
   /** For whoever built, and once: the map goes on without them when they take a door, and a friend who was away is back where they were. */

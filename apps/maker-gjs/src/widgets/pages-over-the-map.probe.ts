@@ -121,7 +121,6 @@ export async function friendsPlayOnBelow() {
       if (!isGoingOn) break
     }
     said.length = 0
-    act('open-scene-by-id', 'inn')
     act('new-map')
     act('play-from-start')
     const askedForStart = await game.answer('keep')
