@@ -2854,6 +2854,9 @@
         "well"
       ],
       "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      },
       "moves": {
         "frames": [
           { "spriteId": 224, "duration": 4000 },
@@ -2875,6 +2878,9 @@
         "well"
       ],
       "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      },
       "moves": {
         "frames": [
           { "spriteId": 225, "duration": 4000 },

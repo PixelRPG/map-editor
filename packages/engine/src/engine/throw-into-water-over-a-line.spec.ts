@@ -19,8 +19,8 @@ const FRAME_MS = 16
 const WATER: Partial<Field> = { start: [1, 9], waterFrom: 5, isDeep: true }
 
 /** `who` stands at (3, 5) with a thing over the head and looks at the water, two tiles away. */
-async function atTheShore(who: string, make: typeof note | typeof stone, guests = 1) {
-  const run = await carriedOverLine(guests, { ...WATER, things: [make('thing', [4, 5])] })
+async function atTheShore(who: string, make: typeof note | typeof stone, guests = 1, water = WATER) {
+  const run = await carriedOverLine(guests, { ...water, things: [make('thing', [4, 5])] })
   const scenes = () => [run.leader.scene(), ...run.devices.map(({ game }) => game.scene())]
   const heard = scenes().map((scene) => {
     const played: string[] = []
@@ -124,6 +124,19 @@ export default async () => {
         await run.pass(2000)
         expect(run.there().map(({ tileOfThing }) => tileOfThing('thing')?.join())).toStrictEqual(
           [0, 1, 2].map(() => (make === note ? '4,5' : undefined)),
+        )
+        expect(run.differences()).toStrictEqual([])
+      }
+    })
+
+    await it('goes into a well at every device, and a sign lies before it again', async () => {
+      const well: Partial<Field> = { start: [1, 9], wells: [[5, 5]] }
+      for (const make of [stone, note]) {
+        const run = await atTheShore(SECOND, make, 1, well)
+        await run.throws(3000)
+        expect(run.splashes()).toStrictEqual([0, 1].map(() => ['splash', '5,5']))
+        expect(run.there().map(({ tileOfThing }) => tileOfThing('thing')?.join())).toStrictEqual(
+          [0, 1].map(() => (make === note ? '4,5' : undefined)),
         )
         expect(run.differences()).toStrictEqual([])
       }

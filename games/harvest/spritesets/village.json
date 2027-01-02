@@ -704,7 +704,10 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 62,
@@ -715,7 +718,10 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 63,
@@ -726,7 +732,10 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 64,
@@ -1071,7 +1080,10 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 94,
@@ -1082,7 +1094,10 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 95,
@@ -1093,7 +1108,10 @@
         "prop",
         "fountain"
       ],
-      "solid": true
+      "solid": true,
+      "tileProperties": {
+        "surface": "water"
+      }
     },
     {
       "id": 96,

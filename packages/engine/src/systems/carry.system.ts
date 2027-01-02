@@ -189,7 +189,7 @@ export class CarrySystem extends System {
       const isInAir = before !== null && before < landsMs
       const target = isInAir ? whoIsHit(scene, this.mapResource, thing, flight, flown) : null
       if (!target && ageMs < landsMs) continue
-      const end = target ? null : this.endInWater(flight)
+      const end = target ? null : this.endInWater(scene, flight)
       // Nobody can lift it while it swims.
       if (end === 'drifts' && aim && ageMs < landsMs + driftMs(aim, flight.goal)) continue
       thing.removeComponent(FliesComponent, true)
@@ -206,8 +206,8 @@ export class CarrySystem extends System {
   }
 
   /** Somebody who builds may have painted the water away while it flew. */
-  private endInWater({ goal: { aim, into } }: Flight): WaterEnd | null {
-    return into && aim && isOpenWater(this.mapResource, aim) ? into : null
+  private endInWater(scene: Scene, { goal: { aim, into } }: Flight): WaterEnd | null {
+    return into && aim && isOpenWater(scene, this.mapResource, aim) ? into : null
   }
 
   private sayHit(thing: Entity, enemy: Entity, playerId: string): void {

@@ -78,6 +78,12 @@ export default async () => {
       expect(collected?.endsWith(` ${counter}`)).toBe(true)
     })
 
+    await it('says of a wall what water is good for there, and nothing of steps', async () => {
+      const [wall, ground] = report.surfaceHints
+      expect([wall.includes('a well'), wall.includes('steps')]).toStrictEqual([true, false])
+      expect(ground.includes('steps')).toBe(true)
+    })
+
     await it('marks a preset shape and leaves a custom one unmarked', async () => {
       expect(report.presetActiveName).toBe(probe.EXPECTED_PRESET)
       // Three widgets, one answer: the half must not stay lit next to a

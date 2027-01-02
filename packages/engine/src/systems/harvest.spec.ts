@@ -676,6 +676,29 @@ export default async () => {
       game.here.dispose()
     })
 
+    await it('has water in the well and in the fountain, which nobody gets into', async () => {
+      const game = await playthrough(GAME)
+      /** What is water of a place and around it, and whether one can step on any of that. */
+      const look = (left: number, top: number, columns: number, rows: number) => {
+        const tiles = Array.from({ length: columns * rows }, (_, i) => [
+          left + (i % columns),
+          top + Math.floor(i / columns),
+        ])
+        const wet = tiles.filter(([x, y]) => game.here.isWaterAt(x, y))
+        return [
+          wet.map(String),
+          wet.filter(([x, y]) => game.here.isOpen(x, y)).length,
+          tiles.length - wet.length,
+        ] as const
+      }
+      expect(look(8, 14, 4, 4)).toStrictEqual([['9,16', '10,16'], 0, 14])
+      // One goes behind the well, below its roof, and swims nowhere there.
+      expect([game.here.isOpen(9, 15), game.here.surfaceAt(9, 15) === 'water']).toStrictEqual([true, false])
+      await game.go('village')
+      expect(look(14, 13, 5, 4)).toStrictEqual([['15,14', '16,14', '17,14', '15,15', '16,15', '17,15'], 0, 14])
+      game.here.dispose()
+    })
+
     await it('takes a coin for a wish only from whoever says yes, and keeps it in the water', async () => {
       const game = await playthrough(GAME)
       await game.go('village')
