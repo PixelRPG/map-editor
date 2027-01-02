@@ -155,6 +155,7 @@ export function areMapsFine(
     }
   }
   const isNew = ({ reference: { id, path, name, names }, data }: WholeMap) =>
+    // The id is a plain file name: `assertMapPaths` has asked.
     path === `./maps/${id}.json` &&
     typeof name === 'string' &&
     (names === undefined || isLocalizedText(names)) &&
