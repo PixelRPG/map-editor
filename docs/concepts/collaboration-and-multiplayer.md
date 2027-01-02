@@ -741,7 +741,7 @@ Beside walls it is more, for the two do not come round a corner in the same step
 
 A swing is not swung at the leader when it was pressed right as the one before ended: the two clocks differ by a ms or three.
 
-**What they carry** is seen at once as well, and the leader still decides. `OwnLoad` works out by the same rules as the leader (`actionTargets`, `throwGoal`, `placeFor`) what the press will do, and shows it. That is a guess, and it holds until the leader has heard the press, which `Places.playedMs` says. From then on the leader's newest word counts, whatever it is:
+**What they carry** is seen at once as well, and the leader still decides. `OwnLoad` works out by the same function as the leader (`loadByAction`, `loadByOther`) what the press will do, and shows it. That is a guess, and it holds until the leader has heard the press, which `Places.playedMs` says. From then on the leader's newest word counts, whatever it is:
 
 - **The same:** nobody sees a thing. The leader's `THING_THROWN` is left out, for that throw was seen and heard already.
 - **Something else** (somebody was quicker, the thing has moved, a hit): the thing goes from where it is seen to where the leader has it, over another head or down to its tile. When the newest word has it over somebody else's head already, nothing is waited for, or lifted in the first place.

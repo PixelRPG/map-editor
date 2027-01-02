@@ -1,8 +1,7 @@
 import type { Actor, Entity, Query, Scene, World } from 'excalibur'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { SitsOutComponent } from '../components/sits-out.component.ts'
-import { actorFoot, type FootPoint, type TileCoord } from './actor-tile.ts'
-import type { HeroStart } from './hero-start.ts'
+import { actorFoot, type FootPoint, type Stance, type TileCoord } from './actor-tile.ts'
 import { mapsOfRun } from './scene-life.ts'
 
 /**
@@ -88,7 +87,7 @@ export function nearestHero(heroes: readonly Actor[], place: Readonly<FootPoint>
 }
 
 /** The tile a hero is known to be on, and the way they look. */
-export function standingOf(hero: Actor): HeroStart {
+export function standingOf(hero: Entity): Stance {
   const pc = hero.get(PlayerActorComponent)
-  return { tileX: pc?.lastTileX ?? 0, tileY: pc?.lastTileY ?? 0, facing: pc?.facing }
+  return { tileX: pc?.lastTileX ?? 0, tileY: pc?.lastTileY ?? 0, facing: pc?.facing ?? 'down' }
 }

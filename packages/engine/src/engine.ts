@@ -39,6 +39,7 @@ import type { GameProjectResource, MissingPicture } from './resource/GameProject
 import type { TerrainAddress } from './resource/terrain.ts'
 import type { TileStamp } from './resource/tile-stamp.ts'
 import { takeAir } from './play-line/map-air.ts'
+import { mayChangeProjectNow } from './play-line/edit-in-run.ts'
 import type { MapResource } from './resource/MapResource.ts'
 import { MapScene } from './scenes/map.scene.ts'
 import { AssistantPresenceController } from './services/assistant-presence.ts'
@@ -444,6 +445,12 @@ export class Engine {
    */
   editOtherMap(map: MapResource, mapId: string, edit: DecodedOperation, own: readonly OwnEdit[] = []): void {
     this.otherMaps.edit(map, mapId, edit, own)
+  }
+
+  /** Whether an edit of the project of this `kind` counts at once for everybody who plays, see {@link mayChangeProjectNow}. */
+  mayChangeProject(kind: string): boolean {
+    const scene = this.activeMapScene()
+    return !scene || mayChangeProjectNow(scene, kind)
   }
 
   async start(): Promise<void> {

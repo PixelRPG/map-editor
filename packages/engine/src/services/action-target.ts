@@ -5,17 +5,10 @@ import { FliesComponent } from '../components/flies.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import type { Facing } from '../types/data/index.ts'
 import { actionWord, answersOverCounter, isLiftable } from './action-word.ts'
+import type { Stance } from './actor-tile.ts'
 import { COUNTER_TILES, counterGroundOf, placesOverCounter } from './counter.ts'
 import { adjacentTile, triggerAt } from './trigger-at.ts'
-
-/** Where the hero stands and looks. */
-export interface Stance {
-  readonly tileX: number
-  readonly tileY: number
-  readonly facing: Facing
-}
 
 /**
  * What a press of the action button uses: everything on the tile the hero
@@ -27,7 +20,8 @@ export interface Stance {
  *
  * What can be lifted has to be faced, and is meant then rather than somebody merely near, or a stone in a
  * narrow way beside a sign would lock it. Whoever `carries` something has no hand free for
- * another, and uses only what they face: else they could put nothing down in a village.
+ * another, and uses only what they face: else they could put nothing down in a village. Not what has no word
+ * either: nothing would come of the press, and they want to be rid of the thing.
  *
  * Where nothing is near that answers, or only a friend who comes along, somebody behind a counter of `map` does.
  */
@@ -44,7 +38,7 @@ export function actionTargets(
   if (toLift && !faced.some((thing) => !followsHero(thing) && !isLiftable(thing) && actionWord(thing))) return [toLift]
   // One list runs at a time, that of the first.
   if (faced.some((thing) => actionWord(thing))) return faced.sort((a, b) => turnOf(a) - turnOf(b))
-  if (carries) return faced
+  if (carries) return []
   let nearest: Entity | null = null
   let least = Number.POSITIVE_INFINITY
   for (const thing of things) {

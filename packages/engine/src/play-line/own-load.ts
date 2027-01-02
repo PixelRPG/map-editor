@@ -1,17 +1,14 @@
 import type { Actor, Entity } from 'excalibur'
-import { CarriesComponent } from '../components/carries.component.ts'
 import { LedBodyComponent } from '../components/led-body.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
-import type { Stance } from '../services/action-target.ts'
-import { actionWord, isLiftable } from '../services/action-word.ts'
-import { actorSpawnPosition, type TileCoord } from '../services/actor-tile.ts'
+import { actorSpawnPosition, type Stance, type TileCoord } from '../services/actor-tile.ts'
+import { carriedBy } from '../services/carrying.ts'
 import { standingOf } from '../services/heroes.ts'
-import { liftedByOther } from '../services/other-button.ts'
-import { pressTargets } from '../services/press-targets.ts'
+import { loadByAction, loadByOther, type PressedLoad } from '../services/press.ts'
 import { placeFor } from '../services/set-down.ts'
-import { throwGoal, wordsOf } from '../services/throw-way.ts'
+import { type ThrowGoal, throwGoal, wordsOf } from '../services/throw-way.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { LedScene, LedWorld } from './led-scene.ts'
 import type { Place, Places } from './messages.ts'
@@ -84,11 +81,7 @@ export class OwnLoad {
     this.swings = swings
     const hero = this.led.ownHero
     if (!hero || hero.has(LedBodyComponent)) return
-    const thing = hero.get(CarriesComponent)?.thing
-    const wanted = thing ? null : liftedByOther(this.led.scene, this.world.mapResource, hero)
-    const { tileX, tileY, facing = 'down' } = standingOf(hero)
-    if (thing) this.putDown(hero, thing)
-    else if (wanted) this.lift(wanted, { tileX, tileY, facing })
+    this.move(loadByOther(this.led.scene, this.world.mapResource, hero), standingOf(hero))
   }
 
   hear({ all, playedMs, atMs }: Places): void {
@@ -146,13 +139,15 @@ export class OwnLoad {
   private use(stance: Stance): void {
     const hero = this.led.ownHero
     if (!hero || hero.has(LedBodyComponent)) return
-    const thing = hero.get(CarriesComponent)?.thing
-    const triggers = this.led.scene.world.queryManager.createQuery([TriggerComponent, TileTransformComponent]).entities
-    const targets = pressTargets(this.led.scene, this.world.mapResource, triggers, stance, thing)
-    if (!thing) {
-      const wanted = targets.find(isLiftable)
-      if (wanted) this.lift(wanted as Actor, stance)
-    } else if (!targets.some((one) => actionWord(one))) this.throw(hero, thing, stance)
+    const { scene } = this.led
+    const triggers = scene.world.queryManager.createQuery([TriggerComponent, TileTransformComponent]).entities
+    this.move(loadByAction(scene, this.world.mapResource, triggers, stance, carriedBy(hero)), stance)
+  }
+
+  private move(load: PressedLoad | null, stance: Stance): void {
+    if (load?.does === 'lift') this.lift(load.thing, stance)
+    else if (load?.does === 'put-down') this.standAt(load.thing, load.place)
+    else if (load) this.throw(load.thing, load.goal)
   }
 
   private lift(thing: Actor, stance: Stance): void {
@@ -165,23 +160,12 @@ export class OwnLoad {
     this.expect(at, { key, isInReach, canBeThrown })
   }
 
-  private throw(hero: Actor, thing: Actor, stance: Stance): void {
-    const { led, world, playerId } = this
-    const goal = throwGoal(led.scene, world.mapResource, thing, stance)
+  private throw(thing: Actor, goal: ThrowGoal): void {
     const placementId = idOf(thing)
-    if (!goal || !placementId) {
-      this.putDown(hero, thing)
-      return
-    }
-    if (!this.standAt(thing, goal)) return
+    if (!this.standAt(thing, goal) || !placementId) return
     this.thrown.add(placementId)
-    world.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, ...wordsOf(goal) })
-  }
-
-  private putDown(hero: Actor, thing: Actor): void {
-    const { tileX, tileY, facing = 'down' } = standingOf(hero)
-    const place = placeFor(this.led.scene, this.world.mapResource, thing, { tileX, tileY, facing })
-    if (place) this.standAt(thing, place)
+    const { playerId } = this
+    this.world.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, ...wordsOf(goal) })
   }
 
   /** `thing` is no more over the head, but on that tile. */

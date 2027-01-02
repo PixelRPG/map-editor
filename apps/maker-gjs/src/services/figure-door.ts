@@ -40,7 +40,9 @@ import {
  * nobody else drew any for, and take back what was done so; no picture that was
  * there before can be changed. And it can paint on the maps of that game and put
  * there, change, move and take away what stands on them (`built-step.ts`), which
- * the person undoes as a step of their own. Nothing else of the game or of the app is in
+ * the person undoes as a step of their own. With that it can make and change people, things,
+ * items, tasks, flags and lists (`built-entries.ts`), and switch on the part of the game they
+ * need. It can take out only what it brought itself. Nothing else of the game or of the app is in
  * reach, and nothing at all while the person has paused the assistant. Whoever is on
  * the session bus can call: the programs of this person on this computer, which could
  * write the files of the game as well. So it is there without `PIXELRPG_CONTROL`.
@@ -61,7 +63,7 @@ export type AppDeed = FigureDeed | { readonly do: 'save' } | { readonly do: 'bui
 
 /** Why the app did not do one of those. `names`: what somebody changed meanwhile. */
 type AppProblem =
-  | { readonly kind: 'busy' | 'unsaved' }
+  | { readonly kind: 'busy' | 'run' | 'unsaved' }
   | { readonly kind: 'changed'; readonly names: readonly string[] }
 
 /** What became of it. `step`: how to take back what was done; `null` where there is nothing the caller has to keep for that. */

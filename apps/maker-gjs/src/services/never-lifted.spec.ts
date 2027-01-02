@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type ComponentData, effectiveGameSystems, type GameProjectData, type MapData } from '@pixelrpg/engine'
+import { type ComponentData, isGameSystemOn, type GameProjectData, type MapData } from '@pixelrpg/engine'
 
 import { offeredTemplates } from './entity-templates.ts'
 import { neverLifted } from './never-lifted.ts'
@@ -20,7 +20,7 @@ const ON = { carrying: { enabled: true } }
 export default async () => {
   await describe('what is never lifted', async () => {
     await it('is what has another word for the button', async () => {
-      expect(effectiveGameSystems({ gameSystems: ON }).some(({ id }) => id === 'carrying')).toBe(true)
+      expect(isGameSystemOn({ gameSystems: ON }, 'carrying')).toBe(true)
       expect(found([], ON)).toStrictEqual([])
       expect(found([{ type: 'dialogue', lines: ['Hello'], speaker: 'Mia' }], ON)).toStrictEqual(['wood p One'])
       // Read with the one button, and lifted with the other.

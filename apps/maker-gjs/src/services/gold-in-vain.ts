@@ -4,6 +4,7 @@ import {
   canSell,
   type ComponentData,
   effectiveGameSystems,
+  isGameSystemOn,
   findGoldUsages,
   type GameProjectData,
   type ItemDefinition,
@@ -38,7 +39,7 @@ type StockLine = { readonly itemId: string; readonly price?: number }
  */
 export function goldInVain(input: GoldInVainInput): GoldKeeper[] {
   const { project, maps } = input
-  if (!effectiveGameSystems(project).some(({ id }) => id === 'economy')) return []
+  if (!isGameSystemOn(project, 'economy')) return []
   const items = project.items ?? []
   const keepers: GoldKeeper[] = []
   let isBought = false

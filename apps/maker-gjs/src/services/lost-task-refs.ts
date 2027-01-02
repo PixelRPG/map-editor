@@ -3,7 +3,7 @@ import {
   type Condition,
   type ConditionLeaf,
   conditionLeaves,
-  effectiveGameSystems,
+  isGameSystemOn,
   effectiveLanguages,
   type GameProjectData,
   isPersonCondition,
@@ -35,7 +35,7 @@ export function lostTaskRefs(
   >,
   maps: readonly MapData[] = [],
 ): LostTaskRef[] {
-  if (!project.tasks || !effectiveGameSystems(project).some(({ id }) => id === 'tasks')) return []
+  if (!project.tasks || !isGameSystemOn(project, 'tasks')) return []
   const known = {
     flag: new Set((project.flags ?? []).map(({ id }) => id)),
     item: new Set((project.items ?? []).map(({ id }) => id)),

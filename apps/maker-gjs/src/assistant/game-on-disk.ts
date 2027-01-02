@@ -28,6 +28,7 @@ export const IN_APP = {
   unsaved:
     'The maker, where the game is open, cannot write what the person did: the folder of the game cannot be written. ' +
     'The person sees a message about it.',
+  run: 'Friends play the game in the maker right now. A part of the game that this is the first to use has to wait until they stop, and so does this call.',
 } as const
 
 /**
@@ -46,6 +47,11 @@ export class GameOnDisk {
   private seen: string | null = null
   /** The app has the game open and has written all of it: what is built goes there and not into the files. */
   private isInApp = false
+
+  /** Whether {@link build} works for the app that has the game open. */
+  get isOpenInApp(): boolean {
+    return this.isInApp
+  }
 
   constructor(
     readonly path: string,

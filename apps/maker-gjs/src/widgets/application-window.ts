@@ -475,6 +475,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     engine: () => this._engineCtl.engine?.excalibur ?? null,
     saveMaps: () => this._mapPersistCtl.flushed(),
     openMap: (mapId, ready) => this._scenes.goTo(mapId, this._router.currentView === 'map', ready),
+    openPage: (link) => this.ways.toLink(link),
   })
   /** How this person likes the long lists; nobody else sees it. */
   private readonly _listMemory: ListMemory = storedListMemory(() => this._loadedProject?.projectPath ?? null)
@@ -1307,7 +1308,9 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
     this._scene_editor_view.onRenamed = (renamed) => this.things.reportRenamed(renamed)
-    this._scene_editor_view.offerUndo = (words, offer) => this._reportEditToUndo(words, offer)
+    // On a map the Undo of such an edit goes with the page of the thing: the arrow has it after that.
+    this._scene_editor_view.offerUndo = (words, offer) =>
+      this._toasts.showDeleted(words, offer, undefined, UndoLife.Page)
     this._scene_editor_view.onThingShown = () => {
       this._toasts.pageMoved()
       this._carried.showChoice()
@@ -2640,11 +2643,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     }[problem]
     const most = problem === 'too-large' ? MOST_SOUND_MB : MOST_NOISE_SECONDS
     return text.replace('%d', String(most)).replace('%s', () => fileName)
-  }
-
-  /** On a map the Undo of such an edit goes with the page of the thing: the arrow has it after that. */
-  private _reportEditToUndo(words: string, offer: UndoOffer): void {
-    this._toasts.showDeleted(words, offer, undefined, UndoLife.Page)
   }
 
   /** Where the open game is; `null` while none is open. */

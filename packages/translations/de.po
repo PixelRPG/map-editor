@@ -7836,6 +7836,9 @@ msgstr "Seifenblasen"
 msgid "Soft"
 msgstr "Weich"
 
+msgid "Some of it was changed or used since, so all of it stays."
+msgstr "Etwas davon wurde inzwischen geändert oder benutzt, darum bleibt alles."
+
 msgid "Some tiles are walls"
 msgstr "Manche Kacheln sind Wände"
 
@@ -8950,9 +8953,6 @@ msgstr "Die rechte Seite im Spiegel"
 #. Translators: an example of what somebody would like to be different in a picture.
 msgid "The roof in blue"
 msgstr "Das Dach in Blau"
-
-msgid "The same was changed since, so it stays."
-msgstr "Dasselbe wurde inzwischen geändert, darum bleibt es so."
 
 msgid "The size is bigger than the picture"
 msgstr "Die Größe passt nicht ins Bild"

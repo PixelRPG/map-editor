@@ -18,6 +18,7 @@
 import type { Actor, Entity } from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
+import type { Facing } from '../types/data/index.ts'
 
 /** Height of the foot collider, in px. */
 export const FOOT_COLLIDER_HEIGHT = 8
@@ -57,6 +58,11 @@ export function actorFoot(actor: Actor, out: FootPoint = { x: 0, y: 0 }): FootPo
 export interface TileCoord {
   tileX: number
   tileY: number
+}
+
+/** A tile somebody stands on, and the way they look. */
+export interface Stance extends TileCoord {
+  readonly facing: Facing
 }
 
 /** The tile an actor at `(x, y)` with a foot collider `footOffset` px below its centre stands on. */

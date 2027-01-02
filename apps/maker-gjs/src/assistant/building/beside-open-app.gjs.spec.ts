@@ -1,7 +1,8 @@
 /** What a model builds while the person has the game open in the maker, on a copy of the harvest. */
 import { describe, expect, it, on } from '@gjsify/unit'
-import type { MapData } from '@pixelrpg/engine'
+import { isGameSystemOn, type MapData } from '@pixelrpg/engine'
 
+import { MAX_ENTRIES } from '../../services/built-entries.ts'
 import { DEFAULT_PROJECT_STORE_IO } from '../../services/project-store-persistence.ts'
 import { FolderDigest } from '../../services/folder-digest.ts'
 import { besideOpenApp } from '../bench.fixture.ts'
@@ -24,6 +25,8 @@ const inMemory = ({ store }: Beside) => JSON.stringify(store.mapDatas())
 
 const PATH = { paint: 'village', letters: { c: 'Cobbles' }, block: { at: 'row 20 column 4', rows: ['ccc', 'c.c'] } }
 const MAYOR = { move: 'Mayor', to: ['garden', 12, 12] }
+const FLOUR = { list: 'items', id: 'x', before: null, after: { id: 'x', name: 'Flour', kind: 'thing' } }
+const MILLER = { person: 'Miller', looks: 'people-merchant', at: ['village', 14, 16], talk: 'Good morning!' }
 const BOY = { remove: 'Boy with a flute', at: ['village', 14, 12] }
 
 /** Lets `meanwhile` happen after the app has saved and before it is asked to build. */
@@ -75,16 +78,102 @@ export default async () => {
       )
 
       await it(
+        'brings somebody new with talk, item and task, takes them back, and brings them again',
+        async () => {
+          const app = await besideOpenApp()
+          const standing = () => JSON.stringify(app.store.mapDatas().map(({ objectPlacements }) => objectPlacements))
+          const before = standing()
+          const has = () => {
+            const { entityLibrary = [], items = [], tasks = [] } = app.store.data ?? {}
+            return [entityLibrary, items, tasks].map((list) =>
+              list.some((one) =>
+                /^(Miller|Flour bag|Help the miller)$/.test('title' in one ? `${one.title}` : one.name),
+              ),
+            )
+          }
+          const changes = [
+            { item: 'Flour bag', looks: 'garden#237' },
+            { ...MILLER, talk: { say: 'Good morning!', give: 'Flour bag', set: 'the mill turns' } },
+            { task: 'Help the miller', done: 'the mill turns' },
+          ]
+          const tried = await build(app, { why: 'a miller', only_try: true, changes })
+          expect([tried.text.split('\n')[0], has()]).toStrictEqual([
+            'a miller. Only tried, nothing was changed.',
+            [false, false, false],
+          ])
+
+          expect((await build(app, { why: 'a miller', changes })).text.split('\n')[0]).toContain('Done as b1')
+          expect(has()).toStrictEqual([true, true, true])
+          expect(app.said.map(({ words }) => words)).toStrictEqual(['An assistant built: a miller'])
+          expect((await build(app, { undo: 'b1' })).isRefused).toBe(false)
+          expect([has(), standing() === before]).toStrictEqual([[false, false, false], true])
+          expect((await build(app, { undo: 'b2' })).isRefused).toBe(false)
+          expect(has()).toStrictEqual([true, true, true])
+        },
+        PATIENT,
+      )
+
+      await it(
+        'switches on the tasks for the first one, and leaves them on when it takes that back',
+        async () => {
+          const app = await besideOpenApp({ game: 'blank-starter' })
+          const now = () => [isGameSystemOn(app.store.data, 'tasks'), app.store.tasks().length]
+          expect(now()).toStrictEqual([false, 0])
+          const made = await build(app, { why: 'a rest', changes: [{ task: 'Rest', done: 'you have slept' }] })
+          expect([made.text.split('\n')[0], made.isRefused]).toStrictEqual([
+            'a rest. Done as b1; {"undo": "b1"} takes it back.',
+            false,
+          ])
+          expect(now()).toStrictEqual([true, 1])
+          expect((await build(app, { undo: 'b1' })).isRefused).toBe(false)
+          expect(now()).toStrictEqual([true, 0])
+        },
+        PATIENT,
+      )
+
+      await it(
+        'changes somebody who is there, and leaves what the person changed of them meanwhile',
+        async () => {
+          const app: Beside = await besideOpenApp(
+            between(() => {
+              const mayor = app.store.data?.entityLibrary?.find(({ name }) => name === 'Mayor')
+              if (mayor) app.store.upsertEntity({ ...mayor, name: 'Old mayor' }, 'objects')
+              return false
+            }),
+          )
+          const { text, isRefused } = await build(app, {
+            why: 'a new greeting',
+            changes: [{ change: 'Mayor', talk: 'Welcome back!' }],
+          })
+          expect([text.split('\n')[0], isRefused]).toStrictEqual([
+            'a new greeting. Done as b1; {"undo": "b1"} takes it back.',
+            false,
+          ])
+          const mayor = app.store.data?.entityLibrary?.find(({ name }) => name === 'Old mayor')
+          expect(JSON.stringify(mayor)).toContain('Welcome back!')
+        },
+        PATIENT,
+      )
+
+      await it(
         'refuses what the open maker does not take from it yet, and says what that is',
         async () => {
           const app = await besideOpenApp()
           const before = [inMemory(app), new FolderDigest().of(app.folder)]
-          const miller = { person: 'Miller', looks: 'people-merchant', at: ['village', 14, 16], talk: 'Good morning!' }
           const meadow = { map: 'Mill meadow', size: '16x12', ground: 'garden:Grass' }
-          const { text, isRefused } = await build(app, { why: 'a miller', changes: [PATH, miller, meadow] })
+          const gone = { remove: 'Boy with a flute' }
+          const { text, isRefused } = await build(app, { why: 'a miller', changes: [PATH, MILLER, meadow, gone] })
           expect(isRefused).toBe(true)
           expect(text).toContain('The game is open in the maker on this computer. While it is, "build" paints on maps')
-          expect(text).toContain('This call also changes: "Miller", the map mill-meadow. ')
+          expect(text).toContain('This call also changes: deleting "Boy with a flute", the map mill-meadow. ')
+
+          const many = Array.from({ length: MAX_ENTRIES + 1 }, (_, i) => ({
+            item: `Flour bag ${i}`,
+            looks: 'garden#237',
+          }))
+          expect((await build(app, { why: 'flour', changes: many })).text).toContain(
+            'This call changes 51 people, things, items, tasks and flags. While the game is open in the maker, one call changes at most 50.',
+          )
           expect([inMemory(app), new FolderDigest().of(app.folder), app.said.length]).toStrictEqual([...before, 0])
           // And nothing is left that could be taken back.
           expect((await build(app, { undo: 'b1' })).text).toContain('There is no piece of work "b1"')
@@ -143,6 +232,10 @@ export default async () => {
           { ...step, why: 1 },
           { ...step, places: [{ mapId: 'village', id: 'x', before: null, after: null }] },
           { ...step, places: [{ mapId: 'village', id: 'x', before: null, after: { id: 'x' } }] },
+          { ...step, records: [{ list: 'credits', id: 'x', before: null, after: { id: 'x' } }] },
+          { ...step, records: [{ list: 'items', id: 'x', before: null, after: { id: 'y' } }] },
+          { ...step, records: [{ list: 'items', id: 'x', before: null, after: { id: 'x' } }] },
+          { ...step, records: [FLOUR], systems: ['nothing'] },
           { ...step, painted: [{ ...paint, sheets: {} }] },
           { ...step, painted: [{ ...paint, cells: [{ layerId: 'layer_ground', tileX: 1.5, tileY: 1 }] }] },
           { ...step, painted: [{ ...paint, layers: { come: [{ id: 3 }], go: [] } }] },

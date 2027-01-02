@@ -1,4 +1,4 @@
-import { effectiveGameSystems, type EntityDefinition, type GameProjectData, type MapData } from '@pixelrpg/engine'
+import { isGameSystemOn, type EntityDefinition, type GameProjectData, type MapData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
 import { systemsOffButUsed } from './systems-off-but-used.ts'
@@ -60,7 +60,7 @@ export default async () => {
 
     await it('says nothing once the system is on', async () => {
       const gameSystems = { companion: { enabled: true } }
-      expect(effectiveGameSystems({ gameSystems }).some(({ id }) => id === 'companion')).toBe(true)
+      expect(isGameSystemOn({ gameSystems }, 'companion')).toBe(true)
       expect(off({ gameSystems })).toStrictEqual([])
     })
 

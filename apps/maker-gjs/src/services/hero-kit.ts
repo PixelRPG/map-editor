@@ -3,7 +3,7 @@ import {
   BUILT_IN_GAME_SYSTEMS,
   type ComponentData,
   defaultComponentData,
-  effectiveGameSystems,
+  isGameSystemOn,
   type EntityDefinition,
   type GameProjectData,
   heroOfPlayer,
@@ -62,7 +62,7 @@ function isArmed(hero: EntityDefinition): boolean {
 /** Whether fighting is on for a hero who cannot hit; `false` without a hero. */
 export function heroCannotFight(project: Project | null): boolean {
   const hero = heroOf(project)
-  return hero !== null && !isArmed(hero) && effectiveGameSystems(project).some((system) => system.id === FIGHTING)
+  return hero !== null && !isArmed(hero) && isGameSystemOn(project, FIGHTING)
 }
 
 /**
@@ -73,7 +73,7 @@ export function heroWithoutSwing(input: InGameInput & { readonly project: Projec
   const { project } = input
   const hero = heroOf(project)
   if (!hero?.components.some(({ type, needsHeldItem }) => type === 'weapon' && needsHeldItem === true)) return null
-  if (!knowsEveryMap(input) || !effectiveGameSystems(project).some(({ id }) => id === FIGHTING)) return null
+  if (!knowsEveryMap(input) || !isGameSystemOn(project, FIGHTING)) return null
   const inGame = listsInGame(input)
   if (!inGame.some(({ components }) => components.some(({ type }) => type === 'hostile'))) return null
   const given = itemsGiven(inGame)
@@ -95,7 +95,7 @@ export interface UnarmedPlayer {
  * The hero is not among them, and nobody is twice.
  */
 export function othersWhoCannotFight(project: Project | null): UnarmedPlayer[] {
-  if (!project || !effectiveGameSystems(project).some((system) => system.id === FIGHTING)) return []
+  if (!project || !isGameSystemOn(project, FIGHTING)) return []
   const seen = new Set([project.playerActorId])
   return Array.from({ length: playersOf(project) - 1 }, (_none, i) => i + 2).flatMap((player) => {
     const figure = project.entityLibrary?.find(({ id }) => id === heroOfPlayer(project, player))
@@ -195,6 +195,6 @@ export function turnFightingOn(store: HeroKitStore): FightingReport | null {
 
 /** Get everything ready for a new enemy; `null` when it all is. */
 export function readyForEnemy(store: HeroKitStore): FightingReport | null {
-  if (!effectiveGameSystems(store.data).some((system) => system.id === FIGHTING)) return turnFightingOn(store)
+  if (!isGameSystemOn(store.data, FIGHTING)) return turnFightingOn(store)
   return heroCannotFight(store.data) ? giveHeroKit(store) : null
 }

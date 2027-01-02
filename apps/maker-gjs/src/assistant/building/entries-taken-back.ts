@@ -1,21 +1,19 @@
-import {
-  type EntityDefinition,
-  GameProjectFormat,
-  type GameProjectData,
-  type MapData,
-  renamedThing,
-  sameJsonValue,
-  takenBack,
-} from '@pixelrpg/engine'
+import { GameProjectFormat, type GameProjectData, type MapData, sameJsonValue, takenBack } from '@pixelrpg/engine'
 
+import { isEntity, sinceRenamed } from '../../services/built-entries.ts'
 import type { Changed, PlaceChange } from '../../services/built-step.ts'
-import type { Later, RecordChange } from './difference.ts'
+import type { ChangedRecord } from '../../services/step-records.ts'
+import type { Later } from './difference.ts'
 import type { Draft } from './draft.ts'
 
 type Entry = { readonly id: string; readonly name?: unknown; readonly title?: unknown }
 
 /** Takes back what a call did to an entry in a list of the game: somebody, an item, a task and so on. */
-export function recordTakenBack({ data, languages }: Draft, { list, id, ...change }: RecordChange, later: Later): void {
+export function recordTakenBack(
+  { data, languages }: Draft,
+  { list, id, ...change }: ChangedRecord,
+  later: Later,
+): void {
   const called = nameOf(change.after ?? change.before, languages.default)
   const entries = (data[list] ?? []) as Entry[]
   const next = without(entries, id, change as Changed<Entry>, () => later(called))
@@ -45,19 +43,6 @@ function without<T extends Entry>(list: readonly T[], id: string, change: Change
   if (isBroken(next) && !isBroken(now)) later()
   return list.map((one) => (one === now ? next : one))
 }
-
-/** With another name somebody speaks under that one, which is no other talk. */
-function sinceRenamed<T extends Entry>({ before, after }: Changed<T>, now: T): Changed<T> {
-  if (!isEntity(before) || !isEntity(after) || !isEntity(now)) return { before, after }
-  if (before.name !== after.name || now.name === after.name) return { before, after }
-  return {
-    before: renamedThing(before, now.name) as unknown as T,
-    after: renamedThing(after, now.name) as unknown as T,
-  }
-}
-
-const isEntity = (value: unknown): value is EntityDefinition =>
-  typeof value === 'object' && value !== null && 'components' in value && 'name' in value
 
 /** Whether somebody or something is no longer what a file takes. */
 const isBroken = (entry: unknown): boolean => isEntity(entry) && GameProjectFormat.entityError(entry) !== null

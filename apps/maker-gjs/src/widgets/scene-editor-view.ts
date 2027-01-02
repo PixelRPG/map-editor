@@ -20,7 +20,7 @@ import {
   type SpriteDataSet,
   type TerrainData,
   tileNumbers,
-  effectiveGameSystems,
+  isGameSystemOn,
   PlaceObjectCommand,
   type HistoryStep,
   type GameProjectResource,
@@ -618,7 +618,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         importSound: async (kind, path) => (await options().importSound?.(kind, path)) ?? null,
         recordSound: async (kind, anchor) => (await options().recordSound?.(kind, anchor)) ?? null,
       },
-      soundOn: effectiveGameSystems(project).some((system) => system.id === 'audio'),
+      soundOn: isGameSystemOn(project, 'audio'),
       onRename: (name) => this._engine?.editZone(zoneId, { name }),
       onMusic: (soundId) => {
         const volume = this._mapData?.zones?.find((z) => z.id === zoneId)?.music?.volume

@@ -1,4 +1,4 @@
-import { BUILT_IN_GAME_SYSTEMS, effectiveGameSystems, gameSystemUses } from '@pixelrpg/engine'
+import { BUILT_IN_GAME_SYSTEMS, isGameSystemOn, gameSystemUses } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { BroughtSystems } from './brought-systems.ts'
@@ -23,7 +23,7 @@ export class SystemSwitches {
   constructor(private readonly _host: SystemSwitchesHost) {}
 
   isOn(id: string): boolean {
-    return effectiveGameSystems(this._host.store.data ?? {}).some((on) => on.id === id)
+    return isGameSystemOn(this._host.store.data, id)
   }
 
   set(id: string, on: boolean): void {

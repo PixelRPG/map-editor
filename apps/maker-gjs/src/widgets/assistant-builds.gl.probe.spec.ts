@@ -39,13 +39,34 @@ export default async () => {
     )
 
     await it(
-      'builds while friends play, also on a layer that comes with the call',
+      'builds while friends play, also on a layer that comes with the call, and waits only with a part of the game that is off',
       async () => {
         expect(await probe.besideFriendsInRun()).toStrictEqual({
+          needsMore: { problem: { kind: 'run' } },
+          quiet: 0,
           built: DONE,
           hasRoof: true,
-          calls: [['An assistant built: a roof', 'Show me', 'Undo']],
+          bell: DONE,
+          calls: [['An assistant built: a bell', 'Show me', 'Undo']],
+          isBellGone: true,
           isUndone: true,
+        })
+      },
+      PATIENT,
+    )
+
+    await it(
+      'changes the person whose page is open, and keeps the words that are being typed there',
+      async () => {
+        expect(await probe.whileSomebodyTypes()).toStrictEqual({
+          outcome: DONE,
+          typed: 'Old ow',
+          says: { type: 'dialogue', lines: ['Hoo!'] },
+          stayed: 'library',
+          shown: 'game',
+          name: 'Old owl',
+          isBellGone: true,
+          isBack: true,
         })
       },
       PATIENT,

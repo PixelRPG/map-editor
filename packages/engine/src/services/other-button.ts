@@ -30,10 +30,10 @@ export function liftedByOther(scene: Scene, map: MapResource, hero: Actor): Acto
 /** The thing right in front of `hero` that the action button reads out, and that can be lifted ({@link isReadAndLifted}). */
 export function readAhead(scene: Scene, map: MapResource | undefined, hero: Actor): Actor | null {
   if (hero.has(CarriesComponent) || hero.has(MoveRouteComponent) || sitsOut(hero)) return null
-  const { tileX, tileY, facing = 'down' } = standingOf(hero)
+  const stance = standingOf(hero)
   const { entities } = scene.world.queryManager.createQuery([TriggerComponent, TileTransformComponent])
-  const ahead = adjacentTile(tileX, tileY, facing)
-  const thing = actionTargets(entities, { tileX, tileY, facing }, map).find(
+  const ahead = adjacentTile(stance.tileX, stance.tileY, stance.facing)
+  const thing = actionTargets(entities, stance, map).find(
     (one) => isReadAndLifted(one) && triggerAt(one, ahead.tileX, ahead.tileY, 'action-button'),
   )
   return (thing as Actor | undefined) ?? null

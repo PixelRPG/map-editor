@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import {
   BUILT_IN_GAME_SYSTEMS,
-  effectiveGameSystems,
+  isGameSystemOn,
   type EntityDefinition,
   ENTITY_UPSERT_KIND,
   GAME_SYSTEMS_SET_KIND,
@@ -61,7 +61,7 @@ function makeStore(data: GameProjectData) {
 }
 
 const plain = (msgid: string) => msgid
-const economyOn = (data: GameProjectData) => effectiveGameSystems(data).some((s) => s.id === 'economy')
+const economyOn = (data: GameProjectData) => isGameSystemOn(data, 'economy')
 const picture = (data: GameProjectData) => getComponentData(data.entityLibrary![0], 'visual')
 
 export default async () => {

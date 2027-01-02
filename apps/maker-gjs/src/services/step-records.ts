@@ -9,6 +9,7 @@ import {
   type MapData,
   type RoutineDefinition,
   sameJsonValue,
+  takenBack,
   type TaskData,
 } from '@pixelrpg/engine'
 
@@ -17,7 +18,7 @@ import { placesOf } from './placed-things.ts'
 import { neededBy } from './things-steps-need.ts'
 
 /** The lists of the project whose entries a step can change. */
-interface Records {
+export interface Records {
   readonly flags: FlagData
   readonly entityLibrary: EntityDefinition
   readonly items: ItemDefinition
@@ -25,7 +26,7 @@ interface Records {
   readonly tasks: TaskData
 }
 
-type ListName = keyof Records
+export type ListName = keyof Records
 
 const LISTS = ['flags', 'entityLibrary', 'items', 'routines', 'tasks'] as const satisfies readonly ListName[]
 
@@ -132,6 +133,23 @@ export function partingOf(
     return entry && why ? [{ entry, why }] : []
   })
   return { go: going(), stay }
+}
+
+/** `data` with what `records` bring and change in it. What they take out is still there. */
+export function withChanges(data: GameProjectData, records: readonly ChangedRecord[]): GameProjectData {
+  const lists = LISTS.map((list) => {
+    const own = new Map(records.flatMap((one) => (one.list === list && one.after ? [[one.id, one]] : [])))
+    const there = (data[list] ?? []) as readonly Entry[]
+    const changed = there.map((now) => {
+      const { before, after } = own.get(now.id) ?? {}
+      return before && after ? takenBack<Entry>(now, before, after) : now
+    })
+    const come = [...own.values()].flatMap(({ id, after }) =>
+      after && !there.some((one) => one.id === id) ? after : [],
+    )
+    return [list, [...changed, ...come]]
+  })
+  return { ...data, ...Object.fromEntries(lists) }
 }
 
 function without(data: GameProjectData, records: readonly ChangedRecord[]): GameProjectData {
