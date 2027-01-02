@@ -6,7 +6,6 @@ import Gtk from '@girs/gtk-4.0'
 import {
   changeBetween,
   clipped,
-  type Colour,
   type ColourRamp,
   colourAt,
   type DrawingSteps,
@@ -20,8 +19,6 @@ import {
   type Place,
   placesReached,
   putTogether,
-  RAMP_LENGTH,
-  rampAround,
   Shape,
   shapeMeant,
   shapePlaces,
@@ -31,12 +28,12 @@ import {
 } from '@pixelrpg/drawing'
 import { gettext as _ } from 'gettext'
 
-import { chooseColour } from '../../utils/choose-colour.ts'
 import { wholeSubtitle } from '../../utils/whole-title.ts'
-import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
+import { signalsOf } from '../../utils/discard.ts'
 import type { CoachStore } from '../common/coach-marks.ts'
 import { CleanShape } from './clean-shape.ts'
-import { ColourRows, colourWords } from './colour-rows.ts'
+import { ColourRows } from './colour-rows.ts'
+import { ColoursInHand } from './colours-in-hand.ts'
 import { EarlierBeside, type EarlierHost, type EarlierSource } from './earlier-beside.ts'
 import { EarlierRow } from './earlier-row.ts'
 import { AvatarStack } from '../editor/roster-chip.ts'
@@ -164,9 +161,6 @@ const CLEAN_TIP = 'clean-shape'
 
 const FORWARD = Gtk.DirectionType.TAB_FORWARD
 
-/** The game's red, neither dark nor light: something one sees on the paper at once. */
-const FIRST_COLOUR = { ramp: 0, shade: 2 }
-
 /**
  * Where one draws a picture of the game: the picture large, how it looks in the
  * game, the tools and the colours. It knows no project. What is drawn is in
@@ -209,12 +203,7 @@ export class PicturePage extends Adw.Bin {
   private readonly _tile: Size
   private _at = 0
   private _isToBeGround = false
-  private _ramps: readonly ColourRamp[]
-  private _ramp: ColourRamp
-  /** The one that stands in the row of the phone. */
-  private _near: ColourRamp | null = null
-  private _colour: Colour
-  private _colourBefore: Colour
+  private readonly _colours: ColoursInHand
   private _tool = DrawingTool.Pencil
   /** What the hand holds again after it picked a colour. */
   private _toolBefore = DrawingTool.Pencil
@@ -292,10 +281,8 @@ export class PicturePage extends Adw.Bin {
       return [...all, paperOf(paper, size, isStep ? all[at - 1].strokes : null)]
     }, [])
     this._tile = size
-    this._ramps = ramps
-    this._ramp = ramps[FIRST_COLOUR.ramp]
-    this._colour = this._ramp.colours[FIRST_COLOUR.shade]
-    this._colourBefore = ramps.at(-1)?.colours[0] ?? this._colour
+    const [near, all, allButton] = [this._near_colours, this._all_colours, this._all_colours_button]
+    this._colours = new ColoursInHand({ page: this, near, all, allButton, taken: () => this._onColour() }, ramps)
     this._in_game.setAround(around)
     this._isToBeGround = around.isGround === true
     this._movesHost = this._hostMoves(around)
@@ -303,7 +290,6 @@ export class PicturePage extends Adw.Bin {
     this._fillRow(papers)
     this._addActions()
     this._listen()
-    this._showColours()
     if (proposal) this._proposal = this._besidePicture(proposal, papers)
     if (earlier) this._earlier = this._usedToBe(earlier, papers)
     const [{ steps }] = papers
@@ -375,7 +361,7 @@ export class PicturePage extends Adw.Bin {
     add('done', () => this.emit('done'))
     add('copy-part', () => this._copyPart())
     add('clear-part', () => this._clearPart())
-    add('own-colour', () => this._askOwnColour())
+    add('own-colour', () => this._colours.askOwn())
     this.insert_action_group('picture', this._actions)
     signalsOf(this).onEnd(() => this.insert_action_group('picture', null))
   }
@@ -419,10 +405,6 @@ export class PicturePage extends Adw.Bin {
     signals.connect(canvas, 'spot-changed', () => this._part_buttons.standAt(canvas.frameSpot, canvas))
     signals.connect(this._mirror_button, 'toggled', () => this._onMirror())
     this._listenToShapes()
-    for (const rows of [this._near_colours, this._all_colours]) {
-      signals.connect(rows, 'colour-chosen', (_r: ColourRows, colour: Colour) => this._takeColour(colour))
-    }
-    signals.connect(this._all_colours_button, 'clicked', () => this._presentColours())
     this._listenToKeys()
   }
 
@@ -755,7 +737,7 @@ export class PicturePage extends Adw.Bin {
     const way = { isMirrored: this._isMirrored, isEven: this._canvas.isEven || clean?.isEven }
     const places = shapePlaces(clean?.shape ?? this._shape, this.picture, move, way)
     this._strokes.drop()
-    this._strokes.paint(places, this._colour)
+    this._strokes.paint(places, this._colours.colour)
     this._showPicture()
   }
 
@@ -774,7 +756,7 @@ export class PicturePage extends Adw.Bin {
 
   private _reach(from: Place, to: Place): void {
     const places = placesReached(this._tool, this.picture, { from, to }, this._isMirrored)
-    this._strokes.paint(places, this._tool === DrawingTool.Eraser ? null : this._colour)
+    this._strokes.paint(places, this._tool === DrawingTool.Eraser ? null : this._colours.colour)
     this._dropHint()
     this._showPicture()
   }
@@ -949,13 +931,8 @@ export class PicturePage extends Adw.Bin {
     const words = _('Row %1$s, column %2$s: %3$s')
       .replace('%1$s', String(row + 1))
       .replace('%2$s', String(column + 1))
-      .replace('%3$s', () => (colour ? this._wordsOf(colour) : _('nothing drawn')))
+      .replace('%3$s', () => (colour ? this._colours.wordsOf(colour) : _('nothing drawn')))
     this._canvas.announce(words, Gtk.AccessibleAnnouncementPriority.MEDIUM)
-  }
-
-  private _wordsOf(colour: Colour): string {
-    const ramp = this._ramps.find(({ colours }) => colours.includes(colour)) ?? { ...rampAround(colour), colours: [] }
-    return colourWords(ramp, colour)
   }
 
   // ── tools and colours ─────────────────────────────────────
@@ -989,74 +966,13 @@ export class PicturePage extends Adw.Bin {
     const { width, height } = this.picture
     const isInside = row >= 0 && column >= 0 && row < height && column < width
     const colour = isInside ? colourAt(this.picture, column, row) : null
-    if (colour) this._takeColour(colour)
+    if (colour) this._colours.take(colour)
   }
 
-  /** `colour` is in hand now. The rubber is put down for it: nobody chooses a colour to rub out with. */
-  private _takeColour(colour: Colour): void {
-    if (colour !== this._colour) this._colourBefore = this._colour
-    this._colour = colour
-    if (!this._ramp.colours.includes(colour)) {
-      this._ramp = this._ramps.find(({ colours }) => colours.includes(colour)) ?? this._addRamp(colour)
-    }
+  /** The rubber is put down for it: nobody chooses a colour to rub out with. */
+  private _onColour(): void {
     if (this._tool === DrawingTool.Eraser) this._takeTool(DrawingTool.Pencil)
-    this._showColours()
     this._showShape()
-  }
-
-  /** A colour from nowhere stands first, with a few shades of it. */
-  private _addRamp(colour: Colour): ColourRamp {
-    const ramp = rampAround(colour)
-    this._ramps = [ramp, ...this._ramps]
-    return ramp
-  }
-
-  private _showColours(): void {
-    if (this._near !== this._ramp) {
-      this._near = this._ramp
-      this._near_colours.setRamps([this._ramp], this._colour)
-    }
-    this._near_colours.setChosen(this._colour)
-    this._all_colours.setRamps(this._ramps, this._colour)
-  }
-
-  private _presentColours(): void {
-    const dialog = discardWhenClosed(new Adw.Dialog({ title: _('Colours'), contentWidth: 360 }))
-    const rows = new ColourRows()
-    rows.setRamps(this._ramps, this._colour)
-    signalsOf(rows).connect(rows, 'colour-chosen', (_r: ColourRows, colour: Colour) => {
-      this._takeColour(colour)
-      dialog.close()
-    })
-    const own = new Gtk.Button({ label: _('Colour of your own…'), heightRequest: 44 })
-    signalsOf(own).connect(own, 'clicked', () => {
-      dialog.close()
-      void this._askOwnColour()
-    })
-    const box = new Gtk.Box({
-      orientation: Gtk.Orientation.VERTICAL,
-      spacing: 12,
-      marginStart: 12,
-      marginEnd: 12,
-      marginBottom: 12,
-    })
-    box.append(rows)
-    box.append(own)
-    const view = new Adw.ToolbarView({
-      content: new Gtk.ScrolledWindow({
-        child: box,
-        hscrollbarPolicy: Gtk.PolicyType.NEVER,
-        propagateNaturalHeight: true,
-      }),
-    })
-    view.add_top_bar(new Adw.HeaderBar())
-    dialog.set_child(view)
-    dialog.present(this)
-  }
-
-  private async _askOwnColour(): Promise<void> {
-    const chosen = await chooseColour(this, this._colour)
-    if (chosen && this.get_root()) this._takeColour(chosen)
   }
 
   // ── keys ──────────────────────────────────────────────────
@@ -1083,13 +999,13 @@ export class PicturePage extends Adw.Bin {
     else if (name === 'm') this._mirror_button.set_active(!this._mirror_button.get_active())
     else if (name === 'Page_Up') return this._goBy(-1)
     else if (name === 'Page_Down') return this._goBy(1)
-    else if (name === 'x') this._takeColour(this._colourBefore)
-    else if (name === 'comma') this._goShade(-1)
-    else if (name === 'period') this._goShade(1)
+    else if (name === 'x') this._colours.takeBefore()
+    else if (name === 'comma') this._colours.goShade(-1)
+    else if (name === 'period') this._colours.goShade(1)
     else if (name === 'plus' || name === 'equal' || name === 'KP_Add') this._canvas.zoomBy(1)
     else if (name === 'minus' || name === 'KP_Subtract') this._canvas.zoomBy(-1)
     else if (name === '0' || name === 'KP_0') this._canvas.zoomToAll()
-    else return this._takeShade(Number(name.replace('KP_', '')) - 1)
+    else return this._colours.takeShade(Number(name.replace('KP_', '')) - 1)
     return true
   }
 
@@ -1098,18 +1014,6 @@ export class PicturePage extends Adw.Bin {
     if (name !== 'z' && name !== 'y') return false
     if (name === 'y' || isShifted) this._redo()
     else this._undo()
-    return true
-  }
-
-  private _goShade(by: number): void {
-    const at = this._ramp.colours.indexOf(this._colour) + by
-    this._takeShade(Math.min(RAMP_LENGTH - 1, Math.max(0, at)))
-  }
-
-  private _takeShade(at: number): boolean {
-    const colour = this._ramp.colours[at]
-    if (!colour) return false
-    this._takeColour(colour)
     return true
   }
 }

@@ -2,21 +2,36 @@ import type Gdk from '@girs/gdk-4.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 import { makeTileStamp, type TileNumbers, type TileStamp } from '@pixelrpg/engine'
-import { indicesOfSpan, type SheetGrid, type SheetSpan } from '@pixelrpg/gjs'
-import { spanOfBrushKey } from '../../services/brush-keys.ts'
+import { indicesOfSpan, picturesIn, pieceAt, readSheetAlpha, type SheetGrid, type SheetSpan } from '@pixelrpg/gjs'
+import { blockBrushKey, spanOfBrushKey, tileBrushKey } from '../../services/brush-keys.ts'
 import { swatchOf } from './held-pieces.ts'
 
 /** The longer side of a tile in the drawing the swatch is made from. */
 const TILE_PX = 16
 
-/** The blocks somebody dragged out of the loaded tileset, by their brush key. */
+/** The blocks of the loaded tileset, by their brush key: those somebody dragged out, and the pictures of several tiles. */
 export class SheetBlocks {
   private readonly pictures = new Map<string, Gdk.Paintable | null>()
 
   constructor(
     private readonly grid: SheetGrid,
     private readonly tiles: ReadonlyArray<{ readonly paintable?: Gdk.Paintable | null }>,
+    private readonly pieces: readonly SheetSpan[] = [],
+    private readonly texture: Gdk.Texture | null = null,
   ) {}
+
+  /** The brushes for the first `count` pictures of the sheet: a tree of several tiles is one of them, whole; an empty tile is none. */
+  firstPictures(count: number): string[] {
+    const alpha = this.texture && readSheetAlpha(this.texture, this.grid)
+    const all = [...this.tiles.keys()]
+    const drawn = all.filter((index) => !alpha?.isBlank(index))
+    // Of a sheet with nothing on it yet a tile goes into the hand all the same.
+    const firsts = picturesIn(this.grid, this.pieces, new Set(drawn.length > 0 ? drawn : all))
+    return firsts.slice(0, count).map((index) => {
+      const piece = pieceAt(this.grid, this.pieces, index)
+      return piece ? blockBrushKey(piece) : tileBrushKey(index)
+    })
+  }
 
   /** Where the block of `key` lies on this sheet, `null` when it is none or the sheet is smaller now. */
   spanOf(key: string): SheetSpan | null {
