@@ -1,3 +1,5 @@
+import type { Scene } from 'excalibur'
+
 import { DuplicateLayerCommand, RemoveLayerCommand } from '../commands/layer-content.command.ts'
 import { SetLayerLockedCommand, SetLayerVisibilityCommand } from '../commands/layer-flag.command.ts'
 import { AddLayerCommand, RenameLayerCommand } from '../commands/layer-lifecycle.command.ts'
@@ -22,11 +24,14 @@ import {
 } from '../commands/zone.command.ts'
 import { validateEntityDefinitionDetailed } from '../entity/validate.ts'
 import { MapFormat } from '../format/MapFormat.ts'
+import { areFriendsIn } from '../services/building-alone.ts'
 import { ANY_MAP } from '../services/map-bounds.ts'
+import { isWorldAlive } from '../services/runtime-mode.ts'
 import { isLayerPlane } from '../types/data/LayerData.ts'
 import { type MapData, mapFloorError } from '../types/data/MapData.ts'
 import { isObjectPlacement } from '../types/data/ObjectPlacement.ts'
 import { type Check, isFlag, isIndex, isString, isStringOrNull, list, maybe, of, type Shape } from '../utils/checks.ts'
+import { EDITS } from './game-words.ts'
 import { rawOf } from './read.ts'
 
 /*
@@ -114,6 +119,14 @@ const checks = (): Shape => ({
 /** Whether the devices of a run know this kind of edit, which is every one of a map. */
 export function isLedKind(kind: string): boolean {
   return Object.hasOwn(checks(), kind)
+}
+
+/**
+ * The same question for an edit of the project (`__project/…`): whether it counts at once for everybody who plays on
+ * `scene`. While friends play, a kind that is not in `EDITS` waits for the next run.
+ */
+export function mayChangeProjectNow(scene: Scene, kind: string): boolean {
+  return !isWorldAlive(scene) || !areFriendsIn(scene.engine) || Object.hasOwn(EDITS, kind)
 }
 
 /** Whether a leader may say that, and `payload` is what an edit of that kind says. */

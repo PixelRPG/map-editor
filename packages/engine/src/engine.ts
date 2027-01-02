@@ -39,7 +39,7 @@ import type { GameProjectResource, MissingPicture } from './resource/GameProject
 import type { TerrainAddress } from './resource/terrain.ts'
 import type { TileStamp } from './resource/tile-stamp.ts'
 import { takeAir } from './play-line/map-air.ts'
-import { mayChangeProjectNow } from './play-line/edit-in-run.ts'
+import { mayChangeProjectNow } from './play-line/led-payload.ts'
 import type { MapResource } from './resource/MapResource.ts'
 import { MapScene } from './scenes/map.scene.ts'
 import { AssistantPresenceController } from './services/assistant-presence.ts'
