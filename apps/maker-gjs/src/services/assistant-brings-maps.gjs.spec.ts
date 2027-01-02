@@ -3,7 +3,6 @@ import GLib from '@girs/glib-2.0'
 import { describe, expect, it } from '@gjsify/unit'
 import {
   type Engine,
-  EngineEvent,
   type EntityDefinition,
   type MapData,
   PaintCellsCommand,
@@ -55,7 +54,7 @@ async function table() {
   const { engine } = side
   if (!engine) throw new Error('no map is open')
   engine.mayChangeProject = () => !asked.isWaiting
-  engine.events.on(EngineEvent.EDIT_WAITS, () => void asked.later++)
+  store.on('notice', ({ kind }) => void (kind === 'maps-wait' && asked.later++))
   const app = new AssistantInApp({
     store,
     toasts: {
@@ -129,9 +128,13 @@ export default async () => {
   await describe('an assistant makes maps in the open game', async () => {
     await it('with who stands there and the door, in one step that goes and comes as a whole', async () => {
       const t = await table()
+      // A friend never has the map without who stands there.
+      const first: boolean[] = []
+      const { store: theirs } = t.two.guest
+      theirs.on('maps-changed', ({ added }) => void (added === 'hut' && first.push(theirs.findEntity('mia') !== null)))
       expect(await t.build(hutOf(t))).toStrictEqual(DONE)
       await t.both(...HUT)
-      expect([t.isThere('hut'), t.isThere('cellar')]).toStrictEqual([true, true])
+      expect([first, t.isThere('hut'), t.isThere('cellar')]).toStrictEqual([[true], true, true])
       expect(t.arrow('undo')).toBe(null)
       await t.both()
       expect([t.isThere('hut'), t.isThere('cellar')]).toStrictEqual([false, false])
@@ -142,6 +145,19 @@ export default async () => {
       t.said[0].offer?.undo()
       await t.both()
       expect(t.said.map(({ words }) => words)).toStrictEqual(['An assistant built: a hut'])
+      await t.two.rig.close()
+    })
+
+    await it('comes again at its place among the maps that were made since', async () => {
+      const t = await table()
+      await t.build(hutOf(t))
+      t.store.maps.createMap('Late', { columns: 4, rows: 4 })
+      const order = () => t.store.data?.maps.map(({ id }) => id).slice(-3)
+      const before = order()
+      expect(before?.slice(0, 2)).toStrictEqual(['hut', 'cellar'])
+      t.arrow('undo')
+      t.arrow('redo')
+      expect(order()).toStrictEqual(before)
       await t.two.rig.close()
     })
 
@@ -288,7 +304,8 @@ export default async () => {
         maps: call.maps.map(mapTurned),
         places: call.places.map(turnedPlace),
       }
-      expect(await t.build(goes)).toStrictEqual({ problem: { kind: 'size' } })
+      for (const one of [goes, { maps: goes.maps }])
+        expect(await t.build(one)).toStrictEqual({ problem: { kind: 'size' } })
       t.store.maps.renameMap('hut', 'House')
       const names = ['House', 'Cellar']
       expect(await t.build({ ...goes, isUndo: true })).toStrictEqual({ problem: { kind: 'changed', names } } as never)

@@ -5,7 +5,6 @@ import {
   type GameProjectResource,
   isInBounds,
   isLocalizedText,
-  isPlainFilename,
   type MapData,
   MapFormat,
   type MapReference,
@@ -156,7 +155,6 @@ export function areMapsFine(
     }
   }
   const isNew = ({ reference: { id, path, name, names }, data }: WholeMap) =>
-    isPlainFilename(id) &&
     path === `./maps/${id}.json` &&
     typeof name === 'string' &&
     (names === undefined || isLocalizedText(names)) &&
@@ -180,9 +178,8 @@ function areSheetsThere({ spriteSets = [], layers }: MapData, game: GameProjectR
 }
 
 function areThingsFine(map: MapData, library: ReadonlySet<string>): boolean {
-  const layers = new Set(map.layers.map(({ id }) => id))
-  return (map.objectPlacements ?? []).every(({ inline, defId, layerId, tileX, tileY }) => {
+  return (map.objectPlacements ?? []).every(({ inline, defId, tileX, tileY }) => {
     const isSomebody = inline ? GameProjectFormat.entityError(inline) === null : !!defId && library.has(defId)
-    return isSomebody && layers.has(layerId) && isInBounds(map, tileX, tileY)
+    return isSomebody && isInBounds(map, tileX, tileY)
   })
 }
