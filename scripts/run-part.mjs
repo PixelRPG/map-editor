@@ -1,5 +1,6 @@
 /** What the entry of a test bundle calls (`specs.mjs` writes it): runs the specs of one part, each with its name. */
 import { getTestCounters, it, print, run } from '@gjsify/unit'
+import { emptyHome } from './tidy-home.mjs'
 
 /** Runs one spec and says what came out. The runners read that line, and a spec without one is red. */
 const told = (kind, path, suite, note) => async () => {
@@ -9,6 +10,7 @@ const told = (kind, path, suite, note) => async () => {
   const start = Date.now()
   await suite()
   putBack()
+  emptyHome()
   const since = (key) => getTestCounters()[key] - before[key]
   const isEmpty = since('tests') + since('ignored') === 0
   // Many need a canvas and go home at once on Node; GJS, where each of them runs too, has to have its tests.

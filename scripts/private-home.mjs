@@ -6,9 +6,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+/** How the folder of every throwaway home begins: only in such a one `tidy-home.mjs` takes anything away. */
+export const HOME_NAME = 'pixelrpg-home-'
+
 /** `env` with its own XDG and temp directories, removed when this process ends. */
 export function privateEnv(env) {
-  const root = mkdtempSync(join(tmpdir(), 'pixelrpg-home-'))
+  const root = mkdtempSync(join(tmpdir(), HOME_NAME))
   process.on('exit', () => rmSync(root, { recursive: true, force: true }))
   // A signal's default action would skip the exit handler.
   process.once('SIGHUP', () => process.exit(129))
