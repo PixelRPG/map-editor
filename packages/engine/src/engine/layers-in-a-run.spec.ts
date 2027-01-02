@@ -143,6 +143,33 @@ export default async () => {
       }
     })
 
+    await it('goes and comes back whatever its id is, and the friend stays in', async () => {
+      const rig = await building([7, 5], { things: [{ id: 'guard', at: [3, 8], components: GUARD }] })
+      const { engine } = rig
+      const look = async (at: string) => {
+        await rig.pass(120)
+        expect([at, contentAt(rig.guest), rig.along.problem]).toStrictEqual([at, contentAt(rig.leader), null])
+      }
+      // None of our making: an old game, or one made elsewhere.
+      for (const id of ['Ground 1', 'Layer_A', 'x'.repeat(80)]) {
+        for (const { game } of [rig.leader, rig.guest])
+          game.scene().mapResource.mapData.layers.push({ ...wallsAt([4, 9]), id, sprites: [] })
+        engine.paintTileAt(id, 4, 9, WALL)
+        engine.placeObjectAt('guard', id, 9, 9)
+        await look(`${id} there`)
+        expect(engine.removeLayer(id)).toBe(true)
+        await look(`${id} gone`)
+        expect(engine.undo()).toBe(true)
+        await look(`${id} back`)
+        expect(contentAt(rig.guest)?.layers.at(-1).id).toBe(id)
+        expect(engine.duplicateLayer(id, { id: `${id} copy`, name: 'Copy' })).toBe(true)
+        await look(`${id} copied`)
+        engine.undo()
+        engine.removeLayer(id)
+        await look(`${id} gone again`)
+      }
+    })
+
     await it('brings back who was on it with the hearts they had, at both devices', async () => {
       const rig = await building([7, 5], { areSorted: true, things: [{ id: 'guard', at: [3, 8], components: GUARD }] })
       const both = () => [rig.leader, rig.guest].map((one) => hearts(one, 'guard'))

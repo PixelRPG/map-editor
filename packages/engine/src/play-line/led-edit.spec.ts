@@ -58,7 +58,11 @@ const WHOLE_AND_BROKEN: readonly (readonly [{ kind: string; payload: unknown }, 
     [
       { layer: null },
       { layer: { ...roofs, id: '' } },
+      { layer: { ...roofs, id: 3 } },
+      { layer: { ...roofs, name: 3 } },
+      { layer: { ...roofs, name: null } },
       { layer: { ...roofs, plane: 'sky' } },
+      { layer: { ...roofs, plane: 'sky', sprites: 'all' } },
       { layer: { ...roofs, sprites: [{ x: 'left', y: 0, spriteSetId: 'terrain', spriteId: 1 }] } },
       { layer: { ...roofs, sprites: 'all' } },
       { index: 0.5 },
@@ -88,7 +92,7 @@ const WHOLE_AND_BROKEN: readonly (readonly [{ kind: string; payload: unknown }, 
   ],
   [
     new commands.RenameLayerCommand({ layerId: 'roofs', name: 'Top', previousName: 'Roofs' }),
-    [{ name: 3 }, { layerId: null }, { previousName: undefined }],
+    [{ name: 3 }, { layerId: null }, { previousName: 3 }],
   ],
   [
     new commands.ReorderLayerCommand(move),
@@ -174,6 +178,20 @@ export default async () => {
           ])
         }
       }
+    })
+
+    await it('is done with every layer a file can have, whatever its id, and without a name', async () => {
+      const { name: _, ...nameless } = roofs
+      const layers = [...['Ground 1', 'Layer_A', 'Dächer', 'x'.repeat(80)].map((id) => ({ ...roofs, id })), nameless]
+      for (const layer of layers) {
+        const placements = [{ ...onRoofs, layerId: layer.id }]
+        for (const kind of [commands.RemoveLayerCommand.KIND, commands.DuplicateLayerCommand.KIND]) {
+          const edit = ledEditIn({ kind, payload: sent({ layer, index: 1, placements }), direction: 'apply' })
+          expect([layer.id, edit?.command.kind]).toStrictEqual([layer.id, kind])
+        }
+      }
+      const payload = { layerId: 'roofs', name: 'Top' }
+      expect(ledEditIn({ kind: commands.RenameLayerCommand.KIND, payload, direction: 'apply' })).not.toBe(null)
     })
 
     await it('is not done when it says nothing, whatever it is', async () => {

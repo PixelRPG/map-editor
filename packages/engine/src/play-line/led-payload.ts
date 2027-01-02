@@ -23,7 +23,6 @@ import { ANY_MAP } from '../services/map-bounds.ts'
 import { isLayerPlane } from '../types/data/LayerData.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import { isObjectPlacement } from '../types/data/ObjectPlacement.ts'
-import { isStableId } from '../types/data/stable-id.ts'
 import { type Raw, rawOf } from './read.ts'
 
 /*
@@ -66,10 +65,13 @@ const isThingEdit = of({ placement: isThing, replaced: maybe(isThing), ifLike: m
 /** The rest of a map the layer may be on. Cells outside of the real one are left out when it is put there. */
 const REST = { id: 'any', name: 'any', version: '1.0.0', tileWidth: 1, tileHeight: 1, ...ANY_MAP }
 
-/** A layer with its tiles and the things on it, each checked as in the file of a map. */
+/**
+ * A layer with its tiles and the things on it, each checked as in the file of a map and no harder: what a
+ * game can have, its friends have to take. So any text is an id, and a name may be missing.
+ */
 function isLayer(layer: unknown, placements: unknown): boolean {
-  const id = rawOf(layer)?.id
-  if (!isStableId(id) || !Array.isArray(placements)) return false
+  const { id, name } = rawOf(layer) ?? {}
+  if (!isText(id) || id === '' || !maybe(isText)(name) || !Array.isArray(placements)) return false
   if (!placements.every((thing) => isThing(thing))) return false
   try {
     MapFormat.validate({ ...REST, layers: [layer], objectPlacements: placements } as MapData)
@@ -102,7 +104,7 @@ const checks = (): Shape => ({
   [AddLayerCommand.KIND]: isNewLayer,
   [DuplicateLayerCommand.KIND]: isWholeLayer,
   [RemoveLayerCommand.KIND]: isWholeLayer,
-  [RenameLayerCommand.KIND]: of({ layerId: isText, name: isText, previousName: isText }),
+  [RenameLayerCommand.KIND]: of({ layerId: isText, name: isText, previousName: maybe(isText) }),
   [ReorderLayerCommand.KIND]: of(MOVE),
   [SetLayerPlaneCommand.KIND]: of({ ...MOVE, plane: isLayerPlane, previousPlane: maybe(isLayerPlane) }),
   [SetLayerVisibilityCommand.KIND]: of({ layerId: isText, visible: isFlag, previousVisible: isFlag }),
