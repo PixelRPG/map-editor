@@ -23,44 +23,22 @@ import { ANY_MAP } from '../services/map-bounds.ts'
 import { isLayerPlane } from '../types/data/LayerData.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import { isObjectPlacement } from '../types/data/ObjectPlacement.ts'
-import { type Raw, rawOf } from './read.ts'
+import { type Check, isFlag, isIndex, isString, isStringOrNull, list, maybe, of, type Shape } from '../utils/checks.ts'
+import { rawOf } from './read.ts'
 
 /*
  * What another device says it did to a map. Most commands believe what they are given: where
  * somebody built, it came from the app itself.
  */
 
-type Check = (value: unknown) => boolean
-type Shape = Readonly<Record<string, Check>>
-
-const isText: Check = (value) => typeof value === 'string'
-const isFlag: Check = (value) => typeof value === 'boolean'
-const isIndex: Check = (value) => Number.isInteger(value)
-const isIdOrNull: Check = (value) => value === null || isText(value)
-const maybe =
-  (check: Check): Check =>
-  (value) =>
-    value === undefined || check(value)
-const of =
-  (shape: Shape): Check =>
-  (value) => {
-    const raw: Raw | null = rawOf(value)
-    return raw !== null && Object.entries(shape).every(([field, check]) => check(raw[field]))
-  }
-
-const list =
-  (check: Check): Check =>
-  (value) =>
-    Array.isArray(value) && value.every(check)
-
-const isSprites = list(of({ spriteSetId: isText, spriteId: isIndex }))
+const isSprites = list(of({ spriteSetId: isString, spriteId: isIndex }))
 const CELL: Shape = { tileX: isIndex, tileY: isIndex, previousSprites: isSprites }
 
 /** A thing that can be built: its shape, and no component this app does not know. */
 const isThing: Check = (value) =>
   isObjectPlacement(value) && (!value.inline || validateEntityDefinitionDetailed(value.inline).errors.length === 0)
 
-const isThingEdit = of({ placement: isThing, replaced: maybe(isThing), ifLike: maybe(isText) })
+const isThingEdit = of({ placement: isThing, replaced: maybe(isThing), ifLike: maybe(isString) })
 
 /** The rest of a map the layer may be on. Cells outside of the real one are left out when it is put there. */
 const REST = { id: 'any', name: 'any', version: '1.0.0', tileWidth: 1, tileHeight: 1, ...ANY_MAP }
@@ -71,7 +49,7 @@ const REST = { id: 'any', name: 'any', version: '1.0.0', tileWidth: 1, tileHeigh
  */
 function isLayer(layer: unknown, placements: unknown): boolean {
   const { id, name } = rawOf(layer) ?? {}
-  if (!isText(id) || id === '' || !maybe(isText)(name) || !Array.isArray(placements)) return false
+  if (!isString(id) || id === '' || !maybe(isString)(name) || !Array.isArray(placements)) return false
   if (!placements.every((thing) => isThing(thing))) return false
   try {
     MapFormat.validate({ ...REST, layers: [layer], objectPlacements: placements } as MapData)
@@ -82,33 +60,40 @@ function isLayer(layer: unknown, placements: unknown): boolean {
 }
 
 const isNewLayer: Check = (value) =>
-  isLayer(rawOf(value)?.layer, []) && of({ index: maybe(isIndex), ifLike: maybe(isText) })(value)
+  isLayer(rawOf(value)?.layer, []) && of({ index: maybe(isIndex), ifLike: maybe(isString) })(value)
 const isWholeLayer: Check = (value) =>
-  isLayer(rawOf(value)?.layer, rawOf(value)?.placements) && of({ index: isIndex, ifLike: maybe(isText) })(value)
+  isLayer(rawOf(value)?.layer, rawOf(value)?.placements) && of({ index: isIndex, ifLike: maybe(isString) })(value)
 
 /** Between which two a layer was, and at which height. */
-const isSpot = maybe(of({ below: isIdOrNull, above: isIdOrNull, plane: maybe(isLayerPlane) }))
-const MOVE: Shape = { layerId: isText, index: isIndex, previousIndex: isIndex, from: isSpot, to: isSpot, ifAt: isSpot }
+const isSpot = maybe(of({ below: isStringOrNull, above: isStringOrNull, plane: maybe(isLayerPlane) }))
+const MOVE: Shape = {
+  layerId: isString,
+  index: isIndex,
+  previousIndex: isIndex,
+  from: isSpot,
+  to: isSpot,
+  ifAt: isSpot,
+}
 
 /** A function for the same reason as in `edit-in-run.ts`. */
 const checks = (): Shape => ({
-  [PaintTileCommand.KIND]: of({ layerId: isText, spriteId: isIndex, ...CELL }),
-  [EraseTileCommand.KIND]: of({ layerId: isText, ...CELL }),
-  [FillTileCommand.KIND]: of({ layerId: isText, spriteId: isIndex, cells: list(of(CELL)) }),
+  [PaintTileCommand.KIND]: of({ layerId: isString, spriteId: isIndex, ...CELL }),
+  [EraseTileCommand.KIND]: of({ layerId: isString, ...CELL }),
+  [FillTileCommand.KIND]: of({ layerId: isString, spriteId: isIndex, cells: list(of(CELL)) }),
   [PaintCellsCommand.KIND]: of({
-    layerId: isText,
-    cells: list(of({ layerId: maybe(isText), sprites: isSprites, ...CELL })),
+    layerId: isString,
+    cells: list(of({ layerId: maybe(isString), sprites: isSprites, ...CELL })),
   }),
   [PlaceObjectCommand.KIND]: isThingEdit,
   [RemoveObjectCommand.KIND]: isThingEdit,
   [AddLayerCommand.KIND]: isNewLayer,
   [DuplicateLayerCommand.KIND]: isWholeLayer,
   [RemoveLayerCommand.KIND]: isWholeLayer,
-  [RenameLayerCommand.KIND]: of({ layerId: isText, name: isText, previousName: maybe(isText) }),
+  [RenameLayerCommand.KIND]: of({ layerId: isString, name: isString, previousName: maybe(isString) }),
   [ReorderLayerCommand.KIND]: of(MOVE),
   [SetLayerPlaneCommand.KIND]: of({ ...MOVE, plane: isLayerPlane, previousPlane: maybe(isLayerPlane) }),
-  [SetLayerVisibilityCommand.KIND]: of({ layerId: isText, visible: isFlag, previousVisible: isFlag }),
-  [SetLayerLockedCommand.KIND]: of({ layerId: isText, locked: isFlag, previousLocked: isFlag }),
+  [SetLayerVisibilityCommand.KIND]: of({ layerId: isString, visible: isFlag, previousVisible: isFlag }),
+  [SetLayerLockedCommand.KIND]: of({ layerId: isString, locked: isFlag, previousLocked: isFlag }),
   [PaintZoneCommand.KIND]: (value) => paintError(value as PaintZonePayload) === null,
   [EditZoneCommand.KIND]: (value) => editError(value as EditZonePayload) === null,
 })

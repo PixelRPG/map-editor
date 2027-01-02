@@ -1,5 +1,4 @@
 import type { RecordEdit } from '../engine/project-of-run.ts'
-import { isOfNewerMaker, validateEntityDefinitionDetailed } from '../entity/validate.ts'
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
 import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
 import { MAX_PICTURE_SIDE, receivedFile } from '../services/received-file.ts'
@@ -15,20 +14,11 @@ import {
   TASK_REMOVE_KIND,
   TASK_UPSERT_KIND,
 } from '../sync/project-operations.ts'
+import { flagIn, isEntityToPlay, isTaskOrder, itemIn, routineIn, taskIn } from '../sync/project-ops/records.ts'
 import { assertProjectPaths, isPlainFilename } from '../sync/project-paths.ts'
-import { sanitizeFlags } from '../types/data/FlagData.ts'
-import {
-  type GameProjectData,
-  isEntityDefinition,
-  isLocaleCode,
-  languagesError,
-  type SpriteSetData,
-} from '../types/data/index.ts'
-import { sanitizeItems } from '../types/data/items.ts'
-import { sanitizeRoutines } from '../types/data/routines.ts'
+import { type GameProjectData, isLocaleCode, languagesError, type SpriteSetData } from '../types/data/index.ts'
 import { sanitizeSounds } from '../types/data/SoundEntry.ts'
-import { isStableId } from '../types/data/stable-id.ts'
-import { sanitizeTasks } from '../types/data/TaskData.ts'
+import { of, type Shape } from '../utils/checks.ts'
 import { listIn, nameIn, type Raw, rawOf } from './read.ts'
 
 /**
@@ -49,16 +39,6 @@ export interface SheetWord {
 /** A longer picture would hold up the run for whoever gets it: some seconds on a slow line. */
 export const MAX_PICTURE_LENGTH = 4 * 1024 * 1024
 
-const isOne = (sanitize: (list: readonly unknown[]) => readonly unknown[]) => (value: unknown) =>
-  sanitize([value]).length === 1
-
-/**
- * Somebody who can be built. A component this app does not know is left out of the body and stays in
- * the record: without it the two games would not be the same, and the run would never begin.
- */
-const isBuildable = (value: unknown): boolean =>
-  isOfNewerMaker(value) || (isEntityDefinition(value) && validateEntityDefinitionDetailed(value).errors.length === 0)
-
 const isId = (value: unknown): boolean => nameIn(value) !== null
 
 /** In a run an item may be gone, which the file of a game cannot say of one. */
@@ -68,18 +48,18 @@ function withoutGone(item: unknown): unknown {
   return others
 }
 const isItemOfRun = (value: unknown): boolean =>
-  (isGone(value) || rawOf(value)?.isGone === undefined) && isOne(sanitizeItems)(withoutGone(value))
+  (isGone(value) || rawOf(value)?.isGone === undefined) && itemIn(withoutGone(value)) !== null
 
 /** Of every edit: the fields of its payload, and whether what is in each can be used. */
-export const EDITS: Readonly<Record<string, Readonly<Record<string, (value: unknown) => boolean>>>> = {
-  [ENTITY_UPSERT_KIND]: { entity: isBuildable },
+export const EDITS: Readonly<Record<string, Shape>> = {
+  [ENTITY_UPSERT_KIND]: { entity: isEntityToPlay },
   [ENTITY_REMOVE_KIND]: { entityId: isId },
   [ITEM_UPSERT_KIND]: { item: isItemOfRun },
-  [FLAG_UPSERT_KIND]: { flag: isOne(sanitizeFlags) },
-  [ROUTINE_UPSERT_KIND]: { routine: isOne(sanitizeRoutines) },
-  [TASK_UPSERT_KIND]: { task: isOne(sanitizeTasks) },
+  [FLAG_UPSERT_KIND]: { flag: (value) => flagIn(value) !== null },
+  [ROUTINE_UPSERT_KIND]: { routine: (value) => routineIn(value) !== null },
+  [TASK_UPSERT_KIND]: { task: (value) => taskIn(value) !== null },
   [TASK_REMOVE_KIND]: { taskId: isId },
-  [TASK_ORDER_KIND]: { taskIds: (value) => Array.isArray(value) && value.every(isStableId) },
+  [TASK_ORDER_KIND]: { taskIds: isTaskOrder },
   [LANGUAGES_SET_KIND]: {
     languages: (value) => languagesError(value) === null,
     plainTextLanguage: isLocaleCode,
@@ -93,10 +73,9 @@ function editIn(value: unknown): RecordEdit | null {
   const kind = nameIn(raw?.kind)
   if (kind === null || !Object.hasOwn(EDITS, kind)) return null
   const said = rawOf(raw?.payload)
-  const fields = Object.entries(EDITS[kind])
-  if (!fields.every(([field, isGood]) => isGood(said?.[field]))) return null
+  if (!of(EDITS[kind])(said)) return null
   // Nothing beside them gets in, such as a `before`: the leader is right.
-  const payload = Object.fromEntries(fields.map(([field]) => [field, said?.[field]]))
+  const payload = Object.fromEntries(Object.keys(EDITS[kind]).map((field) => [field, said?.[field]]))
   return { kind, payload } as unknown as RecordEdit
 }
 

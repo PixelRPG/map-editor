@@ -1,7 +1,9 @@
 import {
+  airOf,
   applyMapMoodSet,
   applyMapMusicSet,
   MAP_MOODS,
+  type MapAir,
   type MapData,
   type MapMood,
   type MapMusic,
@@ -25,15 +27,15 @@ export const AIR_FIELDS = {
   mood: `of a map: its light, one of ${MAP_MOODS.join(', ')}; ${FULL_LIGHT} is full light`,
 }
 
-interface Air {
-  readonly music: MapMusic | null
-  readonly mood: MapMood | null
-}
-
 /** Another music or another light for a map; `null` for none. */
 export type AirChange = {
-  [K in keyof Air]: { readonly mapId: string; readonly part: K; readonly before: Air[K]; readonly after: Air[K] }
-}[keyof Air]
+  [K in keyof MapAir]: {
+    readonly mapId: string
+    readonly part: K
+    readonly before: MapAir[K]
+    readonly after: MapAir[K]
+  }
+}[keyof MapAir]
 
 /** Gives a map of the copy what was asked for of both. */
 export function giveAir(map: MapData, asked: Asked, names: Names): void {
@@ -72,8 +74,6 @@ export function changeAir(store: ProjectStore, { mapId, ...change }: AirChange):
   if (change.part === 'music') store.maps.setMapMusic(mapId, change.after)
   else store.maps.setMapMood(mapId, change.after)
 }
-
-const airOf = ({ music = null, mood = null }: MapData): Air => ({ music, mood })
 
 export function airBetween(before: MapData, after: MapData): AirChange[] {
   const [was, is] = [before, after].map(airOf)

@@ -1,4 +1,5 @@
-import { asObject, type FriendRecord } from '../format/save-record.ts'
+import type { FriendRecord } from '../format/save-record.ts'
+import { asObject, type Raw } from '../utils/checks.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import type { BodyName } from '../types/body-name.ts'
 import type { SpriteRef } from '../types/MenuPage.ts'
@@ -10,8 +11,7 @@ import type { LocalizedText } from '../types/data/LocalizedText.ts'
  * has to be, or `null`, and never throws.
  */
 
-/** Fields of an object nobody has checked. */
-export type Raw = Record<string, unknown>
+export type { Raw }
 
 /** Longer names are none that a project gives. */
 const MAX_NAME = 500

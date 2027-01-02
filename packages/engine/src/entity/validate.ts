@@ -224,6 +224,29 @@ export function validateEntityDefinitionDetailed(
 }
 
 /**
+ * What is wrong with `def`, or `null`. An unfinished one is fine, and a component nobody has registered is not: for
+ * the games we ship, where it is a typo.
+ */
+export const entityError = (def: unknown): string | null => faultOf(def, ({ errors }) => errors[0] ?? null)
+
+/**
+ * The same in a game somebody builds or plays: one that is only {@link isOfNewerMaker} is fine. What the file of a
+ * game takes, a friend takes too.
+ */
+export const ownEntityError = (def: unknown): string | null =>
+  faultOf(def, ({ errors, unknown }) => (errors.length === unknown.length ? null : errors[0]))
+
+function faultOf(def: unknown, read: (result: EntityValidationResult) => string | null): string | null {
+  if (!isEntityDefinition(def)) return 'not an entity definition'
+  try {
+    return read(validateEntityDefinitionDetailed(def))
+  } catch (error) {
+    // From a peer anything can come, also what makes a check stumble.
+    return `cannot be checked: ${String(error)}`
+  }
+}
+
+/**
  * Whether nothing is wrong with `def` but that it has a component this build does not know: a newer
  * maker wrote it. Such an entity is kept, saved and built without that component. One with any
  * other fault is not.
