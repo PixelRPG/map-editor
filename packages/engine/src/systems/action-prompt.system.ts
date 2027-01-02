@@ -24,6 +24,7 @@ import { PlayerActorComponent, PlayerComponent } from '../components/player-acto
 import { SplashComponent } from '../components/splash.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
+import { TriggerFiredComponent } from '../components/trigger-fired.component.ts'
 import { followsHero, isBusy } from '../services/action-target.ts'
 import { ACTION_WORDS, actionWord } from '../services/action-word.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
@@ -31,7 +32,7 @@ import { KEYS_BY_PART, PAD_BUTTON } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
 import { openWaterAt } from '../services/open-water.ts'
 import { isForABlow, readAhead } from '../services/other-button.ts'
-import { pressTargets } from '../services/press-targets.ts'
+import { pressTargets } from '../services/press.ts'
 import { THROW_TILES } from '../services/throw-way.ts'
 import type { TouchVerb } from '../services/touch-layout.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -149,6 +150,8 @@ export class ActionPromptSystem extends System {
     const armed = queryManager.createQuery([PlayerComponent, ArmedComponent])
     // A state that swaps a thing's list takes the old one off and puts the new one on.
     const lists = queryManager.createQuery([TriggerComponent, EventActionsComponent])
+    // Who plays along hears of it only by this: `TRIGGER_FIRED` is said where the run is led.
+    const spent = queryManager.createQuery([TriggerComponent, TriggerFiredComponent])
 
     const look = () => {
       this.stale = true
@@ -156,7 +159,15 @@ export class ActionPromptSystem extends System {
     const lookForMine = ({ playerId }: { playerId: string }) => {
       if (this.players(scene).some((player) => player.playerId === playerId)) this.stale = true
     }
-    for (const { entityAdded$, entityRemoved$ } of [this.things, this.walkedHeroes, resting, carrying, armed, lists]) {
+    for (const { entityAdded$, entityRemoved$ } of [
+      this.things,
+      this.walkedHeroes,
+      resting,
+      carrying,
+      armed,
+      lists,
+      spent,
+    ]) {
       entityAdded$.subscribe(look)
       entityRemoved$.subscribe(look)
       this.subscriptions.add(

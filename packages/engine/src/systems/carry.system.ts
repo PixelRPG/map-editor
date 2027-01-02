@@ -20,19 +20,18 @@ import { SitsOutComponent } from '../components/sits-out.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import type { Stance } from '../services/action-target.ts'
-import { actionWord, isLiftable } from '../services/action-word.ts'
+import { isLiftable } from '../services/action-word.ts'
 import { breakApart, type BreakingWorld } from '../services/breaking.ts'
+import type { Stance } from '../services/actor-tile.ts'
 import { bodyName } from '../services/body-name.ts'
-import { carriedBy, comeDown, lift, moveAside, notePlace, putDown, throwAhead } from '../services/carrying.ts'
+import { carriedBy, comeDown, lift, moveAside, notePlace, putDown, putDownOn, throwTo } from '../services/carrying.ts'
 import { whoGoes } from '../services/door-taken.ts'
 import { driftMs, sink, type WaterEnd } from '../services/into-water.ts'
 import { heroesIn, heroOf, standingHeroes, tileStoodOn } from '../services/heroes.ts'
-import { liftedByOther } from '../services/other-button.ts'
 import { isOpenWater } from '../services/open-water.ts'
-import { pressTargets } from '../services/press-targets.ts'
+import { loadByAction, loadByOther, type PressedLoad } from '../services/press.ts'
 import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
-import { type Flight, flownAfter, landsAfterMs, whoIsHit, wordsOf } from '../services/throw-way.ts'
+import { type Flight, flownAfter, landsAfterMs, type ThrowGoal, whoIsHit, wordsOf } from '../services/throw-way.ts'
 import { isWaterToSwim } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -42,10 +41,10 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * Lifts a thing, throws it, and puts it down again.
  *
  * A press of the action button at a {@link CarriableComponent} lifts it, if nothing on that tile has
- * another word for the button. The next press throws it, unless somebody or something in
- * front has a word (not before a well, `pressTargets`), and puts it down where there is no room for that. The attack button always
+ * another word for the button. The next press throws it, or puts it down
+ * where there is no room for that, unless it uses something in front (`loadByAction`). The attack button always
  * puts it down gently, for there is no swing meanwhile. With empty hands it lifts what the action
- * button only reads out, like a sign (`liftedByOther`).
+ * button only reads out, like a sign (`loadByOther`).
  *
  * **A thrown thing is where it lands at once** (`throwGoal`); that it flies is only seen, and that
  * nobody can lift it meanwhile (`FliesComponent`). One that breaks does so when it is down (`breakApart`).
@@ -156,7 +155,8 @@ export class CarrySystem extends System {
     if (!scene || !isWorldAlive(scene)) return
     this.land(scene, elapsedMs)
     if (this.hasArrived) this.makeRoomForArrivals(scene)
-    for (const hero of heroesIn(scene)) if (this.pressesOther(hero)) this.useOther(scene, hero)
+    for (const hero of heroesIn(scene))
+      if (this.pressesOther(hero)) this.move(scene, hero, loadByOther(scene, this.mapResource, hero))
     const carriers = this.carriers?.entities
     if (!carriers?.length) return
     const revision = SessionState.get(scene, GameSaveStateComponent)?.revision ?? 0
@@ -222,21 +222,22 @@ export class CarrySystem extends System {
   private useCarried(scene: Scene, { playerId, ...stance }: Stance & { playerId: string }): void {
     const hero = heroOf(scene, playerId)
     const thing = carriedBy(hero)
-    if (!hero || !thing) return
-    // Somebody in front has a word for it, though a list of another player keeps it from being heard now.
-    const targets = pressTargets(scene, this.mapResource, this.triggers?.entities ?? [], stance, thing)
-    if (targets.some((one) => actionWord(one))) return
-    const goal = throwAhead(scene, this.mapResource, hero, playerId)
-    const placementId = thing.get(PlacementIdComponent)?.id
-    if (!goal) this.putDownInReach(scene, hero)
-    else if (placementId) {
-      this.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, ...wordsOf(goal) })
-    }
+    if (!hero || !thing?.isActive) return
+    this.move(scene, hero, loadByAction(scene, this.mapResource, this.triggers?.entities ?? [], stance, thing))
   }
 
-  private putDownInReach(scene: Scene, hero: Actor): void {
-    notePlace(scene, this.mapResource, hero)
-    if (hero.get(CarriesComponent)?.isInReach) putDown(this.mapResource, hero)
+  private move(scene: Scene, hero: Actor, load: PressedLoad | null): void {
+    if (load?.does === 'lift') lift(scene, this.mapResource, hero, load.thing)
+    else if (load?.does === 'put-down') putDownOn(scene, this.mapResource, hero, load.place)
+    else if (load) this.throw(scene, hero, load.goal)
+  }
+
+  private throw(scene: Scene, hero: Actor, goal: ThrowGoal): void {
+    const playerId = hero.get(PlayerComponent)?.playerId
+    const placementId = carriedBy(hero)?.get(PlacementIdComponent)?.id
+    if (playerId === undefined) return
+    throwTo(scene, this.mapResource, hero, playerId, goal)
+    if (placementId) this.events.emit(EngineEvent.THING_THROWN, { playerId, placementId, ...wordsOf(goal) })
   }
 
   /** Held since before the lift it does not count. */
@@ -247,16 +248,6 @@ export class CarrySystem extends System {
     const isPressed = isHeld && !pc.otherWasHeld
     pc.otherWasHeld = isHeld
     return isPressed
-  }
-
-  /** The other button puts down what they have, or lifts what the action button only reads out. */
-  private useOther(scene: Scene, hero: Actor): void {
-    if (hero.has(CarriesComponent)) {
-      this.putDownInReach(scene, hero)
-      return
-    }
-    const thing = liftedByOther(scene, this.mapResource, hero)
-    if (thing) lift(scene, this.mapResource, hero, thing)
   }
 
   /** Its own conditions, or a list, have taken the thing out of the world. */

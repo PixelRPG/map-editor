@@ -39,8 +39,6 @@ interface Row {
   readonly full: readonly [action: string, other: string]
   /** The word at the action button, with free hands and with full ones. */
   readonly words: readonly [free: string | null, full: string | null]
-  /** What whoever plays along sees at first, where that is something else than what comes of it. */
-  readonly seenWithFull?: string
 }
 
 type Make = (id: string, at: Tile) => NonNullable<Field['things']>[number]
@@ -102,10 +100,16 @@ const ROWS: Readonly<Record<string, Row>> = {
   'something without words': {
     things: [{ make: thingOf({ type: 'collision' }, TRIGGER), at: FRONT }],
     free: ['uses sign', 'nothing'],
-    full: ['uses sign', 'puts down 0,-1'],
-    // The press is used up by what has nothing to say, though the word promises something else.
+    full: ['puts down 0,-1', 'puts down 0,-1'],
     words: [null, 'Put down'],
-    seenWithFull: 'puts down 0,-1',
+  },
+  'somebody whose words are not written yet': {
+    things: [
+      { make: thingOf({ type: 'collision' }, TRIGGER, { type: 'dialogue', speaker: 'Ida', lines: [] }), at: FRONT },
+    ],
+    free: ['uses sign', 'nothing'],
+    full: ['puts down 0,-1', 'puts down 0,-1'],
+    words: [null, 'Put down'],
   },
   'a stone on words in the ground': {
     things: [
@@ -281,9 +285,7 @@ async function play(rows: readonly (readonly [string, Row])[], hands: 'free' | '
     const does = row[hands][button]
     const word = row.words[hands === 'free' ? 0 : 1]
     // What is used there answers only once the leader has heard the press.
-    const ownPart = does.split(', ').find((one) => !one.startsWith('uses')) ?? 'nothing'
-    const isOther = hands === 'full' && button === 0 && row.seenWithFull !== undefined
-    const seen = isOther ? row.seenWithFull : ownPart
+    const seen = does.split(', ').find((one) => !one.startsWith('uses')) ?? 'nothing'
     expect([name, words, mine.did, theirs.did, theirs.seen]).toStrictEqual([name, [word, word], does, does, seen])
   }
 }
@@ -305,5 +307,45 @@ export default async () => {
           },
           { timeout: 30_000 },
         )
+
+    await it('says what comes of it before a door to a map that is gone: every door has them put it down', async () => {
+      const make = thingOf({ type: 'collision' }, TRIGGER, { type: 'teleport', targetMapId: 'gone' })
+      const things = [
+        make('door 1', [4, 2]),
+        make('door 2', [9, 2]),
+        stone('stone 1', [1, 2]),
+        stone('stone 2', [6, 2]),
+      ]
+      const run = await carriedOverLine(1, { start: [0, 0], size: [12, 5], things })
+      const scenes: Scenes = [run.leader.scene(), run.devices[0].game.scene()]
+      const [led] = scenes
+      for (const [who, at, id] of [
+        [ME, [3, 2], 'stone 1'],
+        [SECOND, [8, 2], 'stone 2'],
+      ] as const) {
+        await run.stand(who, at, 'right', FRAME_MS)
+        const [hero, load] = [heroOf(led, who), thingsOf(led).thing(id)]
+        if (hero && load) lift(led, led.mapResource, hero, load)
+      }
+      await run.pass(400)
+      expect(scenes.map((scene) => thingsOf(scene).word())).toStrictEqual(['Put down', 'Put down'])
+      expect((await press(run, scenes, ME, [3, 2], 0)).did).toBe('uses door, puts down 0,-1')
+      expect((await press(run, scenes, SECOND, [8, 2], 0)).did).toBe('uses door, puts down 0,-1')
+    })
+
+    await it('takes the word off a switch for everybody once somebody has pressed it', async () => {
+      const PRESSED = { type: 'actions', actions: [{ type: 'set-flag', flag: 'is-lit', value: true }] }
+      const make = thingOf({ type: 'collision' }, { ...TRIGGER, once: true }, PRESSED)
+      const run = await carriedOverLine(1, { start: [0, 0], size: [8, 5], things: [make('switch', [3, 2])] })
+      const scenes: Scenes = [run.leader.scene(), run.devices[0].game.scene()]
+      await run.stand(ME, [2, 2], 'right', FRAME_MS)
+      await run.stand(SECOND, [4, 2], 'left', FRAME_MS)
+      await run.pass(400)
+      const words = () => scenes.map((scene) => thingsOf(scene).word())
+      expect(words()).toStrictEqual(['Press', 'Press'])
+      await press(run, scenes, ME, [2, 2], 0)
+      await run.pass(400)
+      expect(words()).toStrictEqual([null, null])
+    })
   })
 }

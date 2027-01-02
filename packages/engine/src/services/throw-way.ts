@@ -3,10 +3,10 @@ import { CarriableComponent } from '../components/carriable.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { ThrowTargetComponent } from '../components/throw-target.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { actorFoot, type FootPoint, type TileCoord } from './actor-tile.ts'
+import { actorFoot, type FootPoint, type Stance, type TileCoord } from './actor-tile.ts'
 import { isHeroOn } from './heroes.ts'
 import { endInWater, type WaterEnd } from './into-water.ts'
-import { groundFor, placeFor, type SetDownFrom } from './set-down.ts'
+import { groundFor, placeFor } from './set-down.ts'
 import { adjacentTile } from './trigger-at.ts'
 
 /** So many tiles a thing flies at most. */
@@ -45,7 +45,7 @@ export interface ThrowWish {
 export interface Flight {
   readonly thrownBy: string
   /** Where they stood, and the way they looked. */
-  readonly from: SetDownFrom
+  readonly from: Stance
   readonly goal: ThrowGoal
   /** Along the ground, in px of the map. */
   readonly start: FootPoint
@@ -79,7 +79,7 @@ export function throwGoal(
   scene: Scene,
   map: MapResource,
   thing: Entity,
-  from: SetDownFrom,
+  from: Stance,
   { most = THROW_TILES, intoWater = true }: ThrowWish = {},
 ): ThrowGoal | null {
   const { isFree, isOpen, isWater } = groundFor(scene, map, thing)

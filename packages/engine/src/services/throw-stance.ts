@@ -1,8 +1,7 @@
 import type { Entity, Scene } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
-import type { TileCoord } from './actor-tile.ts'
-import type { SetDownFrom } from './set-down.ts'
+import type { Stance, TileCoord } from './actor-tile.ts'
 import { THROW_TILES, throwGoal } from './throw-way.ts'
 import { adjacentTile } from './trigger-at.ts'
 
@@ -10,10 +9,10 @@ const BACK: Readonly<Record<Facing, Facing>> = { up: 'down', down: 'up', left: '
 const SIDES = Object.keys(BACK) as Facing[]
 
 /** From where, and which way one has to look, `thing` is thrown into the water on `water`, or over it into more of it. */
-export function stancesToThrowInto(scene: Scene, map: MapResource, thing: Entity, water: TileCoord): SetDownFrom[] {
+export function stancesToThrowInto(scene: Scene, map: MapResource, thing: Entity, water: TileCoord): Stance[] {
   return SIDES.flatMap((facing) => {
     let at = water
-    return Array.from({ length: THROW_TILES }, (): SetDownFrom => {
+    return Array.from({ length: THROW_TILES }, (): Stance => {
       at = adjacentTile(at.tileX, at.tileY, BACK[facing])
       return { ...at, facing }
     }).filter((from, i) => {
