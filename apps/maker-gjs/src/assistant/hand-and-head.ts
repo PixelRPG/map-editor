@@ -29,6 +29,8 @@ export interface PointedSide {
   readonly drawing: Drawing
   readonly guess: FigurePoints
   readonly now: FigurePoints
+  /** Nobody drew it: it is the other side in a mirror. */
+  readonly isMirrored: boolean
 }
 
 /** `down` of a figure, or `down-1` of its walk. */
@@ -45,7 +47,7 @@ function pointedSide({ name, drawing, figure }: NamedPicture, points = figure?.p
   const guess = pointsOf({ words: new Uint32Array(data.buffer), width }, { x: 0, y: 0, width, height }, facing)
   if (!guess) return null
   const isMirrored = figure?.isMirrored === true
-  return { facing, drawing, guess, now: withSetPoints(guess, points, { facing, width, isMirrored }) }
+  return { facing, drawing, guess, isMirrored, now: withSetPoints(guess, points, { facing, width, isMirrored }) }
 }
 
 /** The figure standing, from every side that is there. */
@@ -57,21 +59,52 @@ export function pointWords(picture: NamedPicture, isUnderneath: boolean): string
   const side = pointedSide(picture)
   // What was put right goes up and down with each step, and here is only the one.
   if (!side || (!isStanding(picture.name) && picture.figure?.points)) return []
-  const { facing, guess, now } = side
-  const words = (which: SetPoint) => {
-    const [own, guessed] = [placeWords(which, now, facing), placeWords(which, guess, facing)]
-    return own === guessed ? own : `${own} (put right, the game guesses ${guessed})`
-  }
+  const { now } = side
   return [
-    `As a figure${isUnderneath ? ' underneath' : ''}: head from ${words('head')}; ` +
-      `hand at ${words('hand')}${now.isHandBehind ? ', behind the body' : ''}; feet on row ${now.feet.y - 1}.`,
+    `As a figure${isUnderneath ? ' underneath' : ''}: head from ${toldPlace('head', side)}; ` +
+      `hand at ${toldPlace('hand', side)}${now.isHandBehind ? ', behind the body' : ''}; feet on row ${now.feet.y - 1}.`,
   ]
+}
+
+/** `down: hand at row 11, column 3 (put right, the game guesses …); head from row 1, column 4-11 (the guess of the game)`. */
+export const sideWords = (side: PointedSide): string =>
+  `${side.facing}: hand at ${toldPlace('hand', side, GUESS)}; head from ${toldPlace('head', side, GUESS)}.`
+
+const GUESS = ' (the guess of the game)'
+
+/** `ifGuessed`: said behind a place nobody put right. Each step on a paper tells them, so those do without. */
+function toldPlace(which: SetPoint, { facing, guess, now }: PointedSide, ifGuessed = ''): string {
+  const [own, guessed] = [placeWords(which, now, facing), placeWords(which, guess, facing)]
+  return own === guessed ? own + ifGuessed : `${own} (put right, the game guesses ${guessed})`
+}
+
+/** A head may lie so far below the highest pixel, as a share of the picture, before one asks about it. */
+const IN_THE_HAIR_AT_MOST = 1 / 8
+
+/** What may be wrong with the places that are `named`. It is no fault: a hand may be hidden, and hair be high. */
+export function pointHints(
+  sides: readonly PointedSide[],
+  named: Readonly<Partial<Record<Facing, Readonly<Partial<Record<SetPoint, unknown>>>>>>,
+): string[] {
+  return sides.flatMap(({ facing, drawing, guess, now }) => {
+    const { data, width, height } = pictureOf(drawing)
+    const at = Math.floor(now.hand.y) * width + now.hand.x - beyond(facing)
+    const isOnNothing = named[facing]?.hand && data[at * 4 + 3] === 0
+    const low = now.head.y - guess.head.y
+    const isLow = named[facing]?.head && low > height * IN_THE_HAIR_AT_MOST
+    return [
+      ...(isOnNothing ? [`Look again: on ${facing} nothing is drawn where the hand is now.`] : []),
+      ...(isLow
+        ? [`Look again: on ${facing} the head is ${low} rows below the top of the hair, so a hat sits low.`]
+        : []),
+    ]
+  })
 }
 
 /** The points lie on the edges between pixels; a hand on the right ends where the next pixel begins. */
 const beyond = (facing: Facing): number => (facing === 'up' || facing === 'right' ? 1 : 0)
 
-function placeWords(which: SetPoint, { head, hand, headWidth }: FigurePoints, facing: Facing): string {
+export function placeWords(which: SetPoint, { head, hand, headWidth }: FigurePoints, facing: Facing): string {
   if (which === 'hand') return `row ${Math.floor(hand.y)}, column ${hand.x - beyond(facing)}`
   return `row ${head.y}, column ${head.x - headWidth / 2}-${head.x + headWidth / 2 - 1}`
 }
@@ -89,6 +122,9 @@ export function pointsAsked(
     if (!side) {
       return asked.refuse('points', `has "${name}". There are: ${sides.map(({ facing }) => facing).join(', ')}`)
     }
+    // What holds for the side that is drawn holds for this one, and the maker asks a person about that one only.
+    const drawn = side.isMirrored && sides.find((other) => !other.isMirrored && OTHER_SIDE[other.facing] === name)
+    if (drawn) asked.refuse('points', `has "${name}", which is ${drawn.facing} in a mirror. Say it of ${drawn.facing}`)
     const own = new Asked(fields, SET_POINTS, `points.${name}`)
     if (!SET_POINTS.some((which) => own.has(which))) asked.refuse(`points.${name}`, 'has to name hand or head')
     for (const which of SET_POINTS) {
@@ -99,6 +135,8 @@ export function pointsAsked(
   }
   return next
 }
+
+const OTHER_SIDE: Partial<Record<Facing, Facing>> = { left: 'right', right: 'left' }
 
 const PLACE = /^\s*row (\d+),? columns? (\d+)(?:-(\d+))?\s*$/
 const LIKE = { hand: '"row 11 column 3"', head: '"row 1 column 4-11"' } as const
@@ -125,29 +163,15 @@ function likeGuess(value: number, guess: number): number {
   return Math.round(value - part) + part
 }
 
-const SIDE_NAMES = { down: 'front', up: 'back', left: 'left side', right: 'right side' } as const
-
-/** What a person does in the maker to get from `before` to `after`. */
-export function wayThere(before: readonly PointedSide[], after: readonly PointedSide[]): string {
-  const moves = after.flatMap((side, i) =>
-    SET_POINTS.flatMap((which) => {
-      const [from, to] = [before[i].now[which], side.now[which]]
-      const steps = [
-        ...stepsOf(to.x - from.x, ['to the left', 'to the right']),
-        ...stepsOf(to.y - from.y, ['up', 'down']),
-      ]
-      return steps.length > 0 ? [`${SIDE_NAMES[side.facing]}, ${which}: ${steps.join(' and ')}`] : []
-    }),
+/** How what was only tried gets into the game. */
+export function wayThere(asked: Asked, figure: string, before: readonly PointedSide[], after: readonly PointedSide[]) {
+  const isThere = after.every(({ facing, now }, i) =>
+    SET_POINTS.every((which) => placeWords(which, now, facing) === placeWords(which, before[i].now, facing)),
   )
-  if (moves.length === 0) return 'That is where they are already.'
-  return (
-    'Only tried, nothing was changed: a figure that is in the game waits for the yes of a person. They set it in the ' +
-    `maker, on the page of a hero who looks like this, at Looks, “Hand and head”, with the arrow keys: ${moves.join('; ')}.`
-  )
+  if (isThere) return 'That is where they are already.'
+  const call = JSON.stringify({ figure, points: asked.record('points') })
+  return `Only tried, nothing was changed. keep_picture ${call} puts it into the game.`
 }
-
-const stepsOf = (by: number, [less, more]: readonly [string, string]): string[] =>
-  by === 0 ? [] : [`${Math.abs(by)} ${by < 0 ? less : more}`]
 
 const [HAT, BRIM, STICK] = ['#e0359a', '#8a1f66', '#ffd94a']
 /** So long is the stick, and so much room it needs around the figure. */
@@ -155,8 +179,31 @@ const LONG = 8
 /** As the game puts them on: `hat-picture.ts` of the engine. */
 const [HAT_WIDTH, IN_THE_HAIR] = [0.8, 0.27]
 
+/** How the sides are shown: with the places marked, and with things on them. */
+export const sideRows = (sides: readonly PointedSide[]): Drawing[][] =>
+  sides.length > 0 ? [sides.map(withMarks), sides.map(withThings)] : []
+
+/** The figure with the pixel of its hand in the colour of the stick, and the top of its head in that of the hat. */
+function withMarks({ facing, drawing, now: { hand, head, headWidth } }: PointedSide): Drawing {
+  const { width, height } = sizeOf(drawing)
+  const marks = [
+    ...Array.from({ length: Math.round(headWidth) }, (_, i) => ({
+      x: Math.round(head.x - headWidth / 2) + i,
+      y: head.y,
+      in: HAT,
+    })),
+    { x: hand.x - beyond(facing), y: Math.floor(hand.y), in: STICK },
+  ].filter(({ x, y }) => x >= 0 && x < width && y >= 0 && y < height)
+  return drawingOf(
+    withLaidOn(
+      pictureOf(drawing),
+      marks.map(({ x, y, in: colour }) => dot(y, x, colour)),
+    ),
+  )
+}
+
 /** The figure with a stick in the hand, behind the body as in the game, and a hat on the head. */
-export function withThings({ facing, drawing, now: { hand, head, headWidth } }: PointedSide): Drawing {
+function withThings({ facing, drawing, now: { hand, head, headWidth } }: PointedSide): Drawing {
   const { width, height } = sizeOf(drawing)
   const outward = beyond(facing) ? 1 : -1
   const at = { row: Math.floor(hand.y) + LONG, column: hand.x - beyond(facing) + LONG }

@@ -52,11 +52,30 @@ export default async () => {
 
             // A friend moved the hand on another side while the page is open.
             const third = await way.open()
-            way.store.sheets.changePoints('people-child', points(), { ...points(), up: { hand: { x: 6, y: 10.5 } } })
             await third.press('guessed')
+            way.store.sheets.changePoints('people-child', points(), { ...points(), up: { hand: { x: 6, y: 10.5 } } })
+            expect(third.places()[3]).toStrictEqual(['up', 6, 10.5])
             expect(third.places()[1]).toStrictEqual(['left', -4, 12.5])
             await third.press('save')
             expect(points()).toStrictEqual({ down: { head: { x: 1, y: 5 } }, up: { hand: { x: 6, y: 10.5 } } })
+
+            // An assistant puts two sides right while the page is open: they move, but for the dot that was moved here.
+            const before = points()
+            const fourth = await way.open()
+            fourth.canvases[1].dragBy(12, -18)
+            await way.assistantSets('people-child', {
+              down: { hand: { x: -6, y: 11.5 } },
+              left: { hand: { x: -5, y: 11.5 } },
+            })
+            expect(fourth.places().slice(0, 2)).toStrictEqual([
+              ['down', -6, 11.5],
+              ['left', -2, 9.5],
+            ])
+            await fourth.press('cancel')
+            expect(points()?.left).toStrictEqual({ hand: { x: -5, y: 11.5 } })
+            expect(way.said().at(-1)).toContain('An assistant changed “Hand and head” of “')
+            way.undoLast()
+            expect(points()).toStrictEqual(before)
           } finally {
             way.close()
           }

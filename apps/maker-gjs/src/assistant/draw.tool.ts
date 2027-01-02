@@ -16,7 +16,7 @@ import {
 
 import { Asked } from './asked.ts'
 import { afterSteps, coloursNamed, sizeIn, STEP_KEYS } from './drawing-steps.ts'
-import { isStanding, pointsAsked, POINTS_FIELD, sidesOf, withThings } from './hand-and-head.ts'
+import { isStanding, pointHints, pointsAsked, POINTS_FIELD, sideRows, sidesOf } from './hand-and-head.ts'
 import { contrastWords, inWords, onGround, repeated, seamWords, type Seen, together, withGrid } from './looks.ts'
 import { ONLY_VIEW, type Paper, type PaperState, type Views } from './papers.ts'
 import { HOW_TO_NAME, pictureNamed, picturesNamed } from './picture-names.ts'
@@ -258,12 +258,13 @@ async function answerFor(bench: Workbench, paper: Paper, { names, before }: Chan
     '',
     contrastWords(dressed[0], drawingOf(ground)),
     ...(isRepeated ? views.map(seamWords) : []),
+    ...pointHints(sides, asked.record('points') ?? {}),
     ...(place ? [place.text] : []),
   ].join('\n')
   if (bench.pictures === 'none') return { text }
   const pictures = [
     ...withGrid(views, bench.pictures),
-    ...onGround([dressed, ...(sides.length > 0 ? [sides.map(withThings)] : [])], { ground, hero }, bench.pictures),
+    ...onGround([dressed, ...sideRows(sides)], { ground, hero }, bench.pictures),
     ...(isRepeated ? repeated(views[0].drawing, bench.pictures) : []),
     ...(place ? [place.picture] : []),
   ]

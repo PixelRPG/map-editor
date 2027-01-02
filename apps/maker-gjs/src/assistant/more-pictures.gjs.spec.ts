@@ -3,13 +3,12 @@ import { describe, expect, it, on } from '@gjsify/unit'
 import { type Drawing, drawing, drawingOf, inOneLegend, mirrored, pictureOf } from '@pixelrpg/drawing'
 import type { SpriteSetData } from '@pixelrpg/engine'
 
-import { doForFigure, FigureDoor, readDeed, writtenDeed } from '../services/figure-door.ts'
+import { readDeed, writtenDeed } from '../services/figure-door.ts'
 import { writeJsonFile } from '../services/file-io.ts'
 import { openNameOf } from '../services/game-holds.ts'
-import { loadProjectAsAtlas } from '../services/project-loader.ts'
-import { ProjectStore } from '../services/project-store.ts'
+import type { ProjectStore } from '../services/project-store.ts'
 import { unnamedPictures } from '../services/sheet-file.ts'
-import { benchAt, harvestCopy } from './bench.fixture.ts'
+import { benchAt, besideOpenApp, harvestCopy } from './bench.fixture.ts'
 import { callTool } from './tool-list.ts'
 import { cellOf, type SheetOfGame, type Workbench } from './workbench.ts'
 
@@ -52,22 +51,6 @@ async function withRaisedArms(bench: Workbench) {
 }
 const keep = (bench: Workbench) => call(bench, 'keep_picture', { paper: 'carry', figure: BOY })
 const undo = (bench: Workbench, name: string) => call(bench, 'keep_picture', { undo: name })
-
-/** The game open in the app, and an assistant who gets to it only through the door. */
-async function besideOpenApp({ isPaused = false } = {}) {
-  const folder = harvestCopy()
-  const path = `${folder}/game-project.json`
-  const store = new ProjectStore()
-  store.setProject(await loadProjectAsAtlas(path))
-  const door = new FigureDoor({
-    projectPath: () => path,
-    isAssistantPaused: () => isPaused,
-    do: (deed) => doForFigure(store, deed),
-  })
-  const names = { own: () => true, release: () => {}, isTakenByOther: (name: string) => name.endsWith('.Open') }
-  const bench = await benchAt(folder, 'none', names, (_path, deed) => door.answer(writtenDeed(deed), openNameOf(path)))
-  return { bench, store, door, path }
-}
 
 export default async () => {
   await on('Gjs', async () => {

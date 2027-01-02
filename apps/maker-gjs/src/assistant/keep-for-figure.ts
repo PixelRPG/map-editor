@@ -10,7 +10,8 @@ import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { listCharacterViewModels } from '../services/cast-controller-view-model.ts'
 import { type FigureDeed, type FigureOutcome, readDeed, writtenDeed } from '../services/figure-door.ts'
-import type { FigurePictures, FigureStep } from '../services/figure-pictures.ts'
+import type { FigurePictures, FigureStep, KeptStep } from '../services/figure-pictures.ts'
+import { isPointsStep, type PointsStep } from '../services/figure-points-step.ts'
 import { NumberedFiles } from './numbered-files.ts'
 import type { DrawnOver } from './keep-instead.ts'
 import type { LargeStep } from './keep-large.ts'
@@ -47,9 +48,11 @@ export async function keptForFigure(bench: Workbench, paper: Paper, id: string):
   const why = `New pictures for ${id}: ${names.join(', ')}`
   const drawn = names.flatMap((name) => /^carry-(?:walk-)?(\w+)$/.exec(name)?.[1] ?? []) as Facing[]
   const text = [
-    await done(bench, why, { do: 'add', pictures }, () => null),
+    (await doneForFigure(bench, why, { do: 'add', pictures })).said,
     ...(drawn.length > 0 ? carryNotes(bench, sheet, drawn) : []),
-    ...(paper.points ? ['Where its hand and head are is as it was: the figure has its own.'] : []),
+    ...(paper.points
+      ? ['Where its hand and head are is as it was: the figure has its own. "points" without a paper changes that.']
+      : []),
   ]
   return { text: text.join('\n') }
 }
@@ -59,28 +62,36 @@ export async function figureStepBack(bench: Workbench, { why, back }: KeptDeed, 
   const deed = readDeed(back)
   if (!deed) throw new Refusal(`"${name}" cannot be read any more.`)
   // Read before they are gone, to give them back once more.
-  const again = deed.do === 'take-back' ? await picturesOf(bench, deed.step) : null
-  return { text: await done(bench, `Taken back: ${why}`, deed, () => again, name) }
+  const again = deed.do === 'take-back' ? await againOf(bench, deed.step) : null
+  return { text: (await doneForFigure(bench, `Taken back: ${why}`, deed, again, name)).said }
 }
 
-/** `again`: what gives back the pictures that were taken; `name`: of the step that is taken back. */
-async function done(
+/** What does once more what `step` did. */
+async function againOf(bench: Workbench, step: KeptStep | PointsStep): Promise<FigureDeed | null> {
+  if (isPointsStep(step)) return { do: 'points', spriteSetId: step.spriteSetId, points: step.points.after }
+  const pictures = await picturesOf(bench, step)
+  return pictures && { do: 'add', pictures }
+}
+
+/**
+ * Does `deed`, keeps how to take it back and says so. `again`: what does once more what was taken back;
+ * `name`: of the step that is taken back.
+ */
+export async function doneForFigure(
   bench: Workbench,
   why: string,
   deed: FigureDeed,
-  again: () => FigurePictures | null,
+  again: FigureDeed | null = null,
   name?: string,
-): Promise<string> {
+): Promise<{ readonly said: string; readonly step: KeptStep | PointsStep | null }> {
   const outcome = await bench.game.forFigure(deed)
-  if ('problem' in outcome) throw new Refusal(problemWords(outcome.problem, idOf(deed), name))
-  const pictures = again()
-  const back: FigureDeed | null = outcome.step
-    ? { do: 'take-back', step: outcome.step }
-    : pictures && { do: 'add', pictures }
-  if (!back) return `${why}.`
+  if ('problem' in outcome) throw new Refusal(problemWords(outcome.problem, deed, name))
+  const { step } = outcome
+  const back = step ? ({ do: 'take-back', step } as const) : again
+  if (!back) return { said: `${why}.`, step }
   try {
     const kept = bench.kept.keep({ why, back: writtenDeed(back) })
-    return `${why}. Done as ${kept}; {"undo": "${kept}"} takes it back.`
+    return { said: `${why}. Done as ${kept}; {"undo": "${kept}"} takes it back.`, step }
   } catch (error) {
     // It has to be all or nothing: what cannot be taken back is not left in the game.
     await bench.game.forFigure(back)
@@ -88,7 +99,10 @@ async function done(
   }
 }
 
-const idOf = (deed: FigureDeed) => (deed.do === 'add' ? deed.pictures.spriteSetId : deed.step.spriteSetId)
+function idOf(deed: FigureDeed): string {
+  if (deed.do === 'points') return deed.spriteSetId
+  return (deed.do === 'add' ? deed.pictures : deed.step).spriteSetId
+}
 
 export async function figureCalled(bench: Workbench, id: string): Promise<SheetOfGame> {
   const sheet = await bench.sheet(id)
@@ -201,7 +215,8 @@ function notStored(): never {
 
 type Problem = Extract<FigureOutcome, { readonly problem: unknown }>['problem']
 
-function problemWords(problem: Problem, id: string, name = ''): string {
+function problemWords(problem: Problem, deed: FigureDeed, name = ''): string {
+  const id = idOf(deed)
   switch (problem.kind) {
     case 'there':
       return (
@@ -209,6 +224,9 @@ function problemWords(problem: Problem, id: string, name = ''): string {
         'Keep only the others, or ask the person: they clear a picture in the maker, on the page of a hero who looks like this, at Looks.'
       )
     case 'changed':
+      if (deed.do === 'take-back' && isPointsStep(deed.step)) {
+        return `Somebody moved this since "${name}", so it stays: ${problem.names.join(', ')}. "points" says another place.`
+      }
       return (
         `The same was changed again since "${name}": ${problem.names.join(', ')}. ` +
         'Somebody worked on it, so it stays. Only the person can take it out.'
@@ -216,7 +234,9 @@ function problemWords(problem: Problem, id: string, name = ''): string {
     case 'used':
       return `The pictures are still needed by ${problem.by.join(', ')}. Change that first.`
     case 'gone':
-      return 'There is nothing to take back: these pictures are not in the game any more.'
+      return deed.do === 'take-back' && isPointsStep(deed.step)
+        ? 'There is nothing to take back: hand and head are as they were before.'
+        : 'There is nothing to take back: these pictures are not in the game any more.'
     case 'paused':
       return 'The person has paused the assistant in the maker, where the game is open. Papers stay as they are.'
     case 'earlier':
@@ -226,7 +246,12 @@ function problemWords(problem: Problem, id: string, name = ''): string {
       )
     case 'no-figure':
       return `There is no figure "${id}" in the game any more.`
+    case 'already':
+      return 'That is where they are already. Nothing was changed.'
     case 'size':
+      if (deed.do === 'points') {
+        return 'The maker where the game is open is an older one and cannot do that. Ask for the game to be closed there, then call again.'
+      }
       return `The pictures do not fit ${id} any more. Look at the figure again with look_at_pictures.`
     default:
       return 'It could not be stored: the folder of the game cannot be written. The paper is still there.'

@@ -245,7 +245,7 @@ export default async () => {
         expect(bench.papers.find('box')?.views).toStrictEqual(views)
       })
 
-      await it('only try it on a figure that is there, and say what a person does for it', async () => {
+      await it('only try it on a figure that is there, and say what puts it into the game', async () => {
         const folder = harvestCopy()
         const bench = await benchAt(folder, 'full')
         const before = new FolderDigest().of(folder)
@@ -254,10 +254,8 @@ export default async () => {
         const [, row, column] = (/hand at row (\d+), column (\d+);/.exec(now) ?? []).map(Number)
         const points = { down: { hand: `row ${row - 2} column ${column + 1}` } }
         const { text, pictures } = await callTool(bench, 'look_at_pictures', { ...child, points })
-        expect(text.startsWith('Only tried, nothing was changed: a figure that is in the game waits for the yes')).toBe(
-          true,
-        )
-        expect(text).toContain('with the arrow keys: front, hand: 1 to the right and 2 up.\n')
+        const call = JSON.stringify({ figure: 'people-child', points })
+        expect(text).toContain(`Only tried, nothing was changed. keep_picture ${call} puts it into the game.`)
         expect(text).toContain(`hand at row ${row - 2}, column ${column + 1} (put right, the game guesses row ${row},`)
         expect(pictures?.length).toBe(2)
         const same = { down: { hand: 'guess' } }
@@ -277,7 +275,11 @@ export default async () => {
         })
         sheet.points = { left: { hand: { x: -4, y: 10.5 } } }
         GLib.file_set_contents(path, JSON.stringify(sheet))
-        const text = await textOf(await benchAt(folder), 'look_at_pictures', { pictures: ['people-child/standing'] })
+        const bench = await benchAt(folder)
+        const text = await textOf(bench, 'look_at_pictures', { pictures: ['people-child/standing'] })
+        const right = { right: { hand: 'row 9 column 9' } }
+        const { text: refused } = await callTool(bench, 'keep_picture', { figure: 'people-child', points: right })
+        expect(refused).toContain('has "right", which is left in a mirror. Say it of left.')
         const middle = sheet.spriteWidth / 2
         expect(text).toContain(`hand at row 10, column ${middle - 4} (put right`)
         expect(text).toContain(`hand at row 10, column ${middle + 3} (put right`)

@@ -10,35 +10,50 @@ import {
   type KeptStep,
   takeFromFigure,
 } from './figure-pictures.ts'
+import {
+  isPointsStep,
+  type NamedPoints,
+  type PointsStep,
+  readNamedPoints,
+  setFigurePoints,
+  takePointsBack,
+} from './figure-points-step.ts'
 import { openNameOf } from './game-holds.ts'
 
 /**
- * How an assistant gives a figure pictures while the game is open in the app: the
- * app has the game in memory, so it does it itself, and the person sees it at once.
+ * How an assistant gives a figure pictures, or puts its hand and its head
+ * right, while the game is open in the app: the app has the game in memory, so
+ * it does it itself, and the person sees it at once.
  *
  * This is no way to drive the app. Who calls can add pictures to a figure of the
- * game that is open, and take back what was added so; nothing that was there
- * before can be changed. So it is there without `PIXELRPG_CONTROL`.
+ * game that is open, say where its hand and its head are, and take back what was
+ * done so; no picture that was there before can be changed. So it is there
+ * without `PIXELRPG_CONTROL`.
  */
 
 /** What an assistant can ask for. */
 export type FigureDeed =
   | { readonly do: 'add'; readonly pictures: FigurePictures }
-  | { readonly do: 'take-back'; readonly step: KeptStep }
+  | { readonly do: 'points'; readonly spriteSetId: string; readonly points: NamedPoints }
+  | { readonly do: 'take-back'; readonly step: KeptStep | PointsStep }
 
-/** What became of it. `step`: how to take back what was added; `null` after a step was taken back. */
+/** What became of it. `step`: how to take back what was done; `null` after a step was taken back. */
 export type FigureOutcome =
-  | { readonly step: KeptStep | null }
+  | { readonly step: KeptStep | PointsStep | null }
   /** `earlier`: this app did not do the step, so nobody here can tell whether it is one. */
   | { readonly problem: FigureProblem | { readonly kind: 'closed' | 'paused' | 'earlier' } }
 
 /** Does it to the game somebody has in memory: the app, or the assistant for a game nobody has open. */
 export async function doForFigure(store: FigureStore, deed: FigureDeed): Promise<FigureOutcome> {
   if (deed.do === 'take-back') {
-    const problem = takeFromFigure(store, deed.step)
+    const { step } = deed
+    const problem = isPointsStep(step) ? takePointsBack(store, step) : takeFromFigure(store, step)
     return problem ? { problem } : { step: null }
   }
-  const step = await addToFigure(store, deed.pictures)
+  const step =
+    deed.do === 'points'
+      ? setFigurePoints(store, deed.spriteSetId, deed.points)
+      : await addToFigure(store, deed.pictures)
   return 'kind' in step ? { problem: step } : { step }
 }
 
@@ -63,7 +78,7 @@ export interface FigureDoorHost {
 export class FigureDoor {
   private exported: Gio.DBusExportedObject | null = null
   /** What came through the door. Nothing else goes out through it, whatever a caller says it had added. */
-  private readonly done: { readonly path: string; readonly step: KeptStep }[] = []
+  private readonly done: { readonly path: string; readonly step: KeptStep | PointsStep }[] = []
 
   constructor(private readonly host: FigureDoorHost) {}
 
@@ -133,7 +148,7 @@ export async function askOpenApp(projectPath: string, deed: FigureDeed): Promise
 const isSame = (one: object, other: object) => sameJsonValue(JSON.parse(JSON.stringify(one)), other)
 
 export function writtenDeed(deed: FigureDeed): string {
-  if (deed.do === 'take-back') return JSON.stringify(deed)
+  if (deed.do !== 'add') return JSON.stringify(deed)
   const pictures = deed.pictures.pictures.map(({ id, png }) => ({ id, png: bytesToBase64(png) }))
   return JSON.stringify({ do: deed.do, pictures: { ...deed.pictures, pictures } })
 }
@@ -147,6 +162,17 @@ export function readDeed(text: string): FigureDeed | null {
     if (!pictures.every((one) => isRecord(one) && isNumber(one.id) && typeof one.png === 'string')) return null
     const read = (pictures as { id: number; png: string }[]).map(({ id, png }) => ({ id, png: base64ToBytes(png) }))
     return { do: 'add', pictures: { spriteSetId, animations, pictures: read } }
+  }
+  if (deed?.do === 'points') {
+    const points = readNamedPoints(deed.points)
+    return isId(deed.spriteSetId) && points ? { do: 'points', spriteSetId: deed.spriteSetId, points } : null
+  }
+  if (deed?.do === 'take-back' && isRecord(deed.step) && isRecord(deed.step.points)) {
+    const { spriteSetId, points } = deed.step
+    const [before, after] = [readNamedPoints(points.before), readNamedPoints(points.after)]
+    return isId(spriteSetId) && before && after
+      ? { do: 'take-back', step: { spriteSetId, points: { before, after } } }
+      : null
   }
   if (deed?.do === 'take-back' && isRecord(deed.step)) {
     const { spriteSetId, before, after, added, looks } = deed.step

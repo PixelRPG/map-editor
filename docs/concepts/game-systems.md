@@ -772,7 +772,8 @@ Only what somebody moved is stored; all the rest is still the guess. A side that
 of that one mirrored. `figurePoints` is the one reader (`withSetPoints`, `services/set-points.ts`), and the points go up and down with
 each step like the guess. They belong to the sheet, so whoever wears it has them, and they go to a friend as
 `__project/spriteset.update`, merged point by point (`editedPoints`). In the maker it is "Hand and head" under Looks on the page of a
-hero, one dot on each drawn side; "As guessed" gives it back to the game. An older app keeps the points and guesses.
+hero, one dot on each drawn side; "As guessed" gives it back to the game. The page follows
+what a friend or an assistant (`keep_picture` with `points`) puts right meanwhile. An older app keeps the points and guesses.
 
 **Clothes and charms are seen where somebody drew them.** A picture of an apron on a belly is no apron, so nothing is guessed:
 `ItemDefinition.look.sheets` names a sheet for each figure it was drawn for (`{ figure, spriteSetId }`, `figure` = the id of that

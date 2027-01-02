@@ -81,7 +81,7 @@ export interface KeptStep extends FigureStep {
 
 /** Why nothing was changed. */
 export type FigureProblem =
-  | { readonly kind: 'no-figure' | 'size' | 'not-stored' | 'gone' }
+  | { readonly kind: 'no-figure' | 'size' | 'not-stored' | 'gone' | 'already' }
   /** These animations have pictures already. */
   | { readonly kind: 'there'; readonly names: readonly string[] }
   /** These were changed since. */
@@ -94,7 +94,7 @@ export interface FigureStore {
   readonly resource: { readonly spriteSets: ReadonlyMap<string, { readonly data?: SpriteSetData | null }> } | null
   readonly data: GameProjectData | null
   mapDatas(): readonly MapData[]
-  readonly sheets: Pick<SheetEdits, 'addPictures' | 'takeOutPictures'>
+  readonly sheets: Pick<SheetEdits, 'addPictures' | 'takeOutPictures' | 'changePoints'>
   readonly pictures: Pick<PictureEdits, 'read'>
 }
 
