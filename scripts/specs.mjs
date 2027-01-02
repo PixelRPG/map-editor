@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** Kind → path of a spec → its seconds on a runner of usual speed. */
 export const TIMES = JSON.parse(readFileSync(join(ROOT, 'scripts/test-times.json'), 'utf8'))
 
@@ -110,8 +110,8 @@ function spread(specs, kind, timeOf) {
     .filter((part) => part.specs.length > 0)
 }
 
-/** The parts of a package for `kind`, the longest first, or the last one runs on alone; and the specs of each in their order. */
-export function partsFor(dir, kind) {
+/** The parts of a package for `kind`, the longest first, or the last one runs on alone; each with its specs in their order. */
+export function timedPartsFor(dir, kind) {
   const folder = relative(ROOT, dir).replaceAll('\\', '/')
   const timeOf = (spec) => TIMES[kind]?.[`${folder}/${spec}`] ?? (needsGl(spec) ? SECONDS_OF_A_GL_SPEC : undefined)
   const specs = specsFor(dir, kind)
@@ -124,8 +124,11 @@ export function partsFor(dir, kind) {
     ),
     ...named(specs.filter(needsGl), 'gl'),
   ]
-  return new Map(parts.sort((a, b) => b.seconds - a.seconds).map(({ name, specs }) => [name, specs]))
+  return parts.sort((a, b) => b.seconds - a.seconds)
 }
+
+/** @returns {Map<string, string[]>} {@link timedPartsFor} by name, without the seconds. */
+export const partsFor = (dir, kind) => new Map(timedPartsFor(dir, kind).map(({ name, specs }) => [name, specs]))
 
 /** What a package has to have before its specs: itself, or the packages it stands on. */
 function firstImports(dir) {
@@ -174,9 +177,8 @@ export function writeEntry(dir, file, kind, parts) {
   return file
 }
 
-/** Writes the entry of a package for `kind`, and answers with its path from there and its parts. */
-export function entryFor(dir, kind) {
-  const parts = partsFor(dir, kind)
+/** Writes the entry of a package for `kind`, with all its parts or these, and answers with its path from there and the parts. */
+export function entryFor(dir, kind, parts = partsFor(dir, kind)) {
   if (parts.size === 0) throw new Error(`no spec for ${kind} in ${basename(dir)}`)
   return { entry: writeEntry(dir, `dist/test-entry/${kind}.mts`, kind, parts), parts }
 }
