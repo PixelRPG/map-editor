@@ -38,8 +38,9 @@ export type ProjectWord = { readonly edits: readonly RecordEdit[] } | { readonly
 /** A sheet as the leader has it now. */
 export interface SheetWord {
   readonly id: string
-  readonly data: SpriteSetData
-  /** Its picture, a PNG as base64; absent = the leader has none, or a larger one than a run waits for. */
+  /** Absent = somebody only drew on its picture, and the rest is as it was. */
+  readonly data?: SpriteSetData
+  /** Its picture, a PNG as base64; absent = the same as before, or the leader has none, or a larger one than a run waits for. */
   readonly picture?: string
 }
 
@@ -137,12 +138,15 @@ function isCuttable({ columns, rows, spriteWidth, spriteHeight, sprites, margin 
 export function sheetWordIn(value: unknown): SheetWord | null {
   const raw = rawOf(value)
   if (!raw || !isPlainFilename(raw.id)) return null
+  const { id } = raw
+  const isGood = receivedFile('sheet.png', 'picture', raw.picture) !== null
+  const drawn = isGood && { picture: raw.picture as string }
+  if (raw.data === undefined) return drawn ? { id, ...drawn } : null
   try {
     const sheet = SpriteSetFormat.open(JSON.stringify(raw.data))
     if (!isCuttable(sheet)) return null
     const data = sheet.image ? { ...sheet, image: { ...sheet.image, path: 'missing.png' } } : sheet
-    const isGood = receivedFile('sheet.png', 'picture', raw.picture) !== null
-    return { id: raw.id, data, ...(isGood && { picture: raw.picture as string }) }
+    return { id, data, ...drawn }
   } catch {
     return null
   }

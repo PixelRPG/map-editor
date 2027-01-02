@@ -47,7 +47,8 @@ export interface MoodSystemOptions {
  * hero who turns around on a border turns the colour around with them.
  *
  * A `change-mood` action gives the map another mood ({@link withHeldMood}): `HeldMoodSystem`
- * writes it into the save record, and it is seen at once, over the same time.
+ * writes it into the save record, and it is seen at once, over the same time. So is the one
+ * that somebody who builds gives the map ({@link EngineEvent.MAP_AIR_CHANGED}).
  *
  * There is nothing to draw where there is no mood, and a frame between two
  * changes only compares a number. A pause does not step this system, so it
@@ -81,7 +82,8 @@ export class MoodSystem extends System {
     this.subscriptions.add(
       this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => this.follow(tile, true)),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => this.follow(tile, false)),
-      this.events.on(EngineEvent.MOOD_CHANGE_REQUESTED, () => this.showHeldMood()),
+      this.events.on(EngineEvent.MOOD_CHANGE_REQUESTED, () => this.showMoodNow()),
+      this.events.on(EngineEvent.MAP_AIR_CHANGED, () => this.showMoodNow()),
       whenPlayTurns(scene, (isPlayed) => {
         if (isPlayed) return
         this.tile = null
@@ -115,8 +117,8 @@ export class MoodSystem extends System {
     this.change(this.colourAt(tile), atOnce)
   }
 
-  /** From now on this map has another mood, until the next such step. */
-  private showHeldMood(): void {
+  /** This map has another mood from now on, by a step or by whoever builds. */
+  private showMoodNow(): void {
     if (this.scene && isPlayedHere(this.scene) && this.tile) this.changeTo(this.tile, false)
   }
 

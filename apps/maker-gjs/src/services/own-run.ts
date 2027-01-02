@@ -32,7 +32,10 @@ type RunEngine = TestRunEngine &
 export interface OwnRunHost {
   readonly window: Gtk.Window
   readonly store: Pick<ProjectStore, 'on'>
-  readonly toasts: Pick<WindowToasts, 'about' | 'answer' | 'dismissToasts' | 'runEnded' | 'settle' | 'showToast'>
+  readonly toasts: Pick<
+    WindowToasts,
+    'about' | 'answer' | 'dismissToasts' | 'runEnded' | 'settle' | 'showNotice' | 'showToast'
+  >
   readonly places: Pick<MapPlaces, 'keep' | 'save'>
   readonly playFromStart: Pick<PlayFromStart, 'backToRun' | 'place' | 'reachMap'>
   readonly friends: Pick<FriendsInRun, 'saved' | 'sayWhoWaits'> & {
@@ -129,6 +132,11 @@ export class OwnRun {
   waitsForStop(): boolean {
     if (this.hasTheMap) this._sayStopFirst()
     return this.hasTheMap
+  }
+
+  /** The same for what friends take in while they play: whoever builds does it at once. */
+  waitsForTools(): boolean {
+    return this.building.who === null && this.waitsForStop()
   }
 
   /** On another page the button that stops it is out of sight, so this leads there. It ends nothing itself. */

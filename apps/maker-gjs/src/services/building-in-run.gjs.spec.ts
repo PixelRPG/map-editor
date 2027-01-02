@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { BuildingInRun, type BuildingInRunHost } from './building-in-run.ts'
 import { type Matter, Matters } from './matters.ts'
-import { editWaitsToastText, friendsPlayOnToastText } from './run-toast-texts.ts'
+import { editWaitsToastText, friendsPlayOnToastText, pictureTooLargeToastText } from './run-toast-texts.ts'
 
 export default async () => {
   await describe('the window while somebody builds in a run', async () => {
@@ -16,13 +16,15 @@ export default async () => {
           run.isBuilding = isBuilding
         },
       }
+      const show = (words: string) => {
+        open.push(words)
+        return words
+      }
       const toasts = {
         about: (matter: Matter, show: () => string) => matters.say(matter, show),
         settle: (...settled: Matter[]) => matters.settle(...settled),
-        showToast: (words: string) => {
-          open.push(words)
-          return words
-        },
+        showToast: show,
+        showNotice: show,
       } as unknown as BuildingInRunHost['toasts']
       const building = new BuildingInRun({
         run,
@@ -77,6 +79,8 @@ export default async () => {
       building.editWaits()
       building.editWaits()
       expect(open).toStrictEqual([editWaitsToastText()])
+      building.tooLargeToSend()
+      expect(open).toStrictEqual([pictureTooLargeToastText()])
     })
 
     await it('says nothing to somebody who builds alone, and opens any map', async () => {

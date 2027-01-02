@@ -8,7 +8,7 @@ import type { EntityDefinition, SpriteSetData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { base64ToBytes } from '../utils/base64.ts'
 import type { Turns } from '../utils/in-slices.ts'
-import { friendBefore, speaks, thing } from './library-rig.ts'
+import { friendBefore, keepSheetsBack, speaks, thing } from './library-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import type { ProjectLoader } from './project-loader.ts'
 import { GUEST } from './two-devices-rig.ts'
@@ -74,8 +74,11 @@ async function building() {
     },
     lose: () => line?.hangUp(),
     comeBack: () => join(true),
-    /** The coat as the leader has it from now on. It has no more pictures than before, so nobody is told at once. */
-    nameCoat: (name: string) => void engine.spriteSetsChanged('coat', () => ({ ...COAT, name })),
+    /** The coat as the leader has it from now on, and nobody is told at once. */
+    nameCoat(name: string) {
+      keepSheetsBack(engine)
+      void engine.spriteSetsChanged('coat', () => ({ ...COAT, name }))
+    },
     /** A sheet made in this run, which the leader has read and no friend has who comes later. */
     async addCoat() {
       data.spriteSets = [...data.spriteSets, { id: 'coat', path: 'coat.json', type: 'spriteset', firstGid: 1 }]
@@ -203,7 +206,7 @@ export default async () => {
             ...rig.data.spriteSets,
             { id: 'coat', path: 'coat.json', type: 'spriteset', firstGid: 1 },
           ]
-          rig.nameCoat('Coat')
+          void rig.engine.spriteSetsChanged('coat', () => COAT)
         }
         await rig.pass(900)
         expect(held.isBusy).toBe(true)

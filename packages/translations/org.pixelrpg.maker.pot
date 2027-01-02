@@ -9261,6 +9261,9 @@ msgid_plural "This picture is on this map %d times."
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "This picture is too large to send now. Your friends will see it in the next game."
+msgstr ""
+
 msgid "This picture was deleted"
 msgstr ""
 
@@ -10702,6 +10705,11 @@ msgid "Your friends can knock again then."
 msgstr ""
 
 msgid "Your friends keep playing. You can paint and place things."
+msgstr ""
+
+#. Translators: %s is a mood of a map, such as "Cave".
+#, javascript-format
+msgid "Your friends will see “%s” in the next game."
 msgstr ""
 
 msgid "Your game can remember things, like “The king is awake”. They stand here once you use one."

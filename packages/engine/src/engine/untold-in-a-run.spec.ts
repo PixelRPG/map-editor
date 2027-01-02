@@ -13,7 +13,7 @@ import type { SpriteSetData } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { mapEventsOf } from '../utils/engine-bus.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { friendBefore, guard, speaks, thing } from './library-rig.ts'
+import { friendBefore, guard, keepSheetsBack, speaks, thing } from './library-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { GUEST } from './two-devices-rig.ts'
 
@@ -26,7 +26,7 @@ const sheet = (name: string) =>
     spriteHeight: 1,
     columns: 1,
     rows: 1,
-    // Nothing is cut out without a screen, and as many as before is what nobody is told.
+    // Nothing is cut out without a screen.
     sprites: [],
   }) as unknown as SpriteSetData
 
@@ -62,11 +62,12 @@ async function withSheet() {
   await change('v1')
   // It was read from its file, which there is none of here.
   await rig.engine.gameProjectResource?.takeSheet('coat', latest, null)
+  keepSheetsBack(rig.engine)
   const theirs = () => rig.guest.game.engine.gameProjectResource?.spriteSets.get('coat')?.data as SpriteSetData
   let { along } = rig
   return {
     ...rig,
-    /** They have the picture already, so nobody is told. */
+    /** Nobody is told. */
     change,
     theirs,
     get problem() {
@@ -185,19 +186,18 @@ export default async () => {
   })
 
   await describe('a step drawn on a picture in a run', async () => {
-    await it('is there for a friend after the next door, also on a figure whose sheet no map has', async () => {
+    await it('is there for a friend at once and after the next door, also on a figure whose sheet no map has', async () => {
       const rig = await friendBefore(speaks('Hi'))
       for (const { game } of [rig.leader, rig.guest])
         await game.engine.gameProjectResource?.takeSheet('coat', still, null)
-      // Nothing is cut out without a screen, and a sheet with more pictures than before would cross at once.
-      Object.assign(rig.engine.gameProjectResource?.spriteSets.get('coat') ?? {}, { sprites: { 0: {} } })
       await rig.goTo('cave')
       void rig.engine.pictureChanged('coat', () => shining)
       await rig.pass(500)
       const moves = () => rig.guest.game.engine.gameProjectResource?.spriteSets.get('coat')?.data?.sprites[0]?.moves
       const atOnce = moves()
       await rig.goTo('room')
-      expect([atOnce, moves(), rig.along.problem]).toStrictEqual([undefined, shining.sprites[0].moves, null])
+      const { moves: drawn } = shining.sprites[0]
+      expect([atOnce, moves(), rig.along.problem]).toStrictEqual([drawn, drawn, null])
     })
   })
 

@@ -172,6 +172,7 @@ export enum EngineEvent {
   TRACE_REQUESTED = 'trace-requested',
   MUSIC_CHANGE_REQUESTED = 'music-change-requested',
   MOOD_CHANGE_REQUESTED = 'mood-change-requested',
+  MAP_AIR_CHANGED = 'map-air-changed',
   ATTACK_SWUNG = 'attack-swung',
   POINTER_TAP = 'pointer-tap',
   POINTER_RIGHT_TAP = 'pointer-right-tap',
@@ -183,6 +184,7 @@ export enum EngineEvent {
   COMMAND_REVERTED = 'command-reverted',
   EDITS_SETTLED = 'edits-settled',
   EDIT_WAITS = 'edit-waits',
+  TOO_LARGE_TO_SEND = 'too-large-to-send',
   REMOTE_COMMAND_APPLIED = 'remote-command-applied',
   LAYER_FLAG_CHANGED = 'layer-flag-changed',
   LAYER_LIST_CHANGED = 'layer-list-changed',
@@ -896,6 +898,8 @@ export interface EngineEventMap {
   [EngineEvent.MUSIC_CHANGE_REQUESTED]: { music: MapMusic | null | 'map' }
   /** A `change-mood` action ran; `'map'` = what the map itself has. `MoodSystem` remembers it. */
   [EngineEvent.MOOD_CHANGE_REQUESTED]: { mood: MapMood | 'map' }
+  /** Somebody who builds gave the map other music or another mood: what is heard and seen of it follows at once. */
+  [EngineEvent.MAP_AIR_CHANGED]: Record<string, never>
   /**
    * The hero swung a weapon, whether or not it hit. Emitted by
    * `MeleeAttackSystem` once per swing; `AudioSystem` plays `sound` (the
@@ -1009,6 +1013,8 @@ export interface EngineEventMap {
    * has tools, to say so; nothing was changed and nothing crossed.
    */
   [EngineEvent.EDIT_WAITS]: { kind: string }
+  /** What was made is larger than a run sends, so friends have it in the next game. Said once in a run. */
+  [EngineEvent.TOO_LARGE_TO_SEND]: { what: 'picture' }
   /**
    * Fired by `Engine.undo` after the local command reverts + cursor
    * decrement. The {@link SessionController} relays the command as

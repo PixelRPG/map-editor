@@ -5,6 +5,7 @@ import { InOrder } from '../play-line/in-order.ts'
 import { ledEditIn } from '../play-line/led-edit.ts'
 import type { LedMap } from '../play-line/led-run.ts'
 import type { PlayLine } from '../play-line/long-messages.ts'
+import { airOf, MAP_AIR } from '../play-line/map-air.ts'
 import type { EditWord } from '../play-line/messages.ts'
 import { Onlooker } from '../play-line/onlooker.ts'
 import { OpenMoments, runIn } from '../play-line/open-moments.ts'
@@ -19,7 +20,8 @@ import { livingMaps } from '../services/scene-life.ts'
 import type { DecodedOperation } from '../sync/apply-operation.ts'
 import type { Knock } from '../sync/door-questions.ts'
 import type { GuestSeat } from '../sync/guest-seats.ts'
-import type { SpriteSetData } from '../types/data/index.ts'
+import type { MapData, SpriteSetData } from '../types/data/index.ts'
+import { EngineEvent } from '../types/index.ts'
 import type { EngineBus } from '../utils/engine-bus.ts'
 import { GameOfRun } from './game-of-run.ts'
 import type { ProjectLoader } from './project-loader.ts'
@@ -34,10 +36,12 @@ export interface PlayTogetherHost {
   localPlayerId(): string
   /** In ms; only a test has another one than the page. */
   readonly now?: () => number
-  /** Whatever shows a picture of a sheet is drawn anew. */
-  drawAgain(): void
+  /** Whatever shows a picture of that sheet is drawn anew. */
+  drawAgain(spriteSetId: string): void
   /** Do an edit of the device that leads to the copy of that map here: on the screen, loaded, or still in its file. */
   applyLedEdit(mapId: string, edit: DecodedOperation): void | Promise<void>
+  /** The same for its music and mood. */
+  takeLedAir(mapId: string, air: unknown): Promise<void>
 }
 
 /** A page nobody sees gets no frames; the others still have to hear that somebody is there. */
@@ -52,6 +56,8 @@ export class PlayTogether {
   private timer: ReturnType<typeof setInterval> | null = null
   private last: MapScene | null = null
   private readonly steering = new Map<string, () => void>()
+  /** The run whose builder was told that something is too large to send. */
+  private toldOfRun: object | null = null
 
   private readonly moments: OpenMoments
   private readonly edits: EditsOfRun
@@ -67,7 +73,8 @@ export class PlayTogether {
       loader: host.loader,
       project: () => host.project(),
       isRunOn: () => this.scenes().some((scene) => runIn(scene) !== null),
-      drawAgain: () => host.drawAgain(),
+      drawAgain: (id) => host.drawAgain(id),
+      tooLarge: () => this.sayTooLarge('picture'),
     })
     endLinesWith(host.excalibur, (playerId) => this.leader?.sendAway(playerId))
     host.excalibur.on('postupdate', this.afterFrame)
@@ -105,6 +112,11 @@ export class PlayTogether {
     this.edits.hear(command, direction, mapId)
   }
 
+  /** Somebody gave a map other music or another mood. */
+  airChanged(map: MapData): void {
+    this.leader?.tellEdit({ mapId: map.id, kind: MAP_AIR, payload: airOf(map), direction: 'apply' })
+  }
+
   /** This was changed of the project, and the run here has it already. */
   projectChanged(edits: readonly RecordEdit[]): void {
     this.leader?.tellGame(this.game.projectChanged(edits))
@@ -112,8 +124,27 @@ export class PlayTogether {
 
   /** Somebody changed a sheet, see {@link GameOfRun.sheetChanged}. */
   sheetChanged(id: string, latest: () => SpriteSetData | undefined): void {
-    const word = this.game.sheetChanged(id, latest)
-    if (word) this.leader?.tellGame(word)
+    this.game.sheetChanged(id, latest)
+    this.tellSheet()
+  }
+
+  /** One after the other, so what else is said never waits for more than one picture. */
+  private tellSheet(): void {
+    if (!this.leader || this.leader.guestCount === 0 || this.leader.isBusy) return
+    const word = this.game.nextSheet(this.now())
+    if (word) this.leader.tellGame(word)
+  }
+
+  private now(): number {
+    return this.host.now?.() ?? performance.now()
+  }
+
+  /** Once in a run, or a child who draws would hear it after each stroke. */
+  private sayTooLarge(what: 'picture'): void {
+    const run = this.host.loader.runProject
+    if (run === this.toldOfRun) return
+    this.toldOfRun = run
+    this.host.events.emit(EngineEvent.TOO_LARGE_TO_SEND, { what })
   }
 
   private leading(): RunLeader {
@@ -163,6 +194,7 @@ export class PlayTogether {
 
   /** Whoever leads says the ground and the things, and nothing else; a newer app that says more is told so by its version. */
   private takeEdit({ mapId, ...op }: EditWord): void | Promise<void> {
+    if (op.kind === MAP_AIR) return this.host.takeLedAir(mapId, op.payload)
     const edit = ledEditIn(op)
     if (!edit) throw new Error(`No edit for a run: ${op.kind}`)
     return this.host.applyLedEdit(mapId, edit)
@@ -209,6 +241,7 @@ export class PlayTogether {
   private readonly afterFrame = () => {
     // Whoever hangs up says nothing here.
     if (this.leader?.isIdle) this.stopLeading()
+    this.tellSheet()
     this.leader?.tick()
     this.onlooker?.tell()
   }

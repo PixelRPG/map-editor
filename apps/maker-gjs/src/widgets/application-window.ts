@@ -643,7 +643,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     mapView: () => this._scene_editor_view,
     page: () => this._router.currentView,
     selected: () => this._mapVerbs.selected,
-    waitsForStop: () => this._ownRun.waitsForStop(),
+    run: () => this._ownRun,
     finishStroke: () => this._engineCtl.engine?.excalibur?.finishStroke(true),
   })
   private readonly _madeWithSteps = new MadeWithSteps()
@@ -1239,6 +1239,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       },
       itemMissing: () => this._toasts.showRunToast(itemMissingToastText()),
       editWaits: () => this._ownRun.building.editWaits(),
+      tooLargeToSend: () => this._ownRun.building.tooLargeToSend(),
       targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
       wordsMissing: () => this._toasts.showRunToast(wordsMissingToastText()),
       wayBlocked: (where) => this._bridgeNotice.blocked(where),

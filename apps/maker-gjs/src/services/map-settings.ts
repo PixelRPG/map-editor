@@ -22,6 +22,7 @@ import { edgesThatStay, layGround } from './map-ground.ts'
 import type { MapPlaces } from './map-places.ts'
 import { cutCheck } from './map-size.ts'
 import { chooseMapMood } from './mood-edit.ts'
+import type { OwnRun } from './own-run.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { SceneNavigator } from './scene-navigator.ts'
 import type { PictureRef } from './sheet-users.ts'
@@ -39,8 +40,8 @@ export interface MapSettingsHost {
   page(): string | null
   /** The map that is selected on the World page, whatever page is open. */
   selected(): { readonly id: string } | null
-  /** Whether a run is played on the maps, here or from another device, and says so. */
-  waitsForStop(): boolean
+  /** Whether something has to wait because a run is played on the maps, here or from another device. It says so then. */
+  run(): Pick<OwnRun, 'waitsForStop' | 'waitsForTools'> & { readonly building: Pick<OwnRun['building'], 'who'> }
   /** Put down what the pencil is drawing just now. */
   finishStroke(): void
 }
@@ -84,7 +85,7 @@ export class MapSettings {
   /** Give a map its music, or none with an empty id, and offer the way back. */
   chooseMusic(mapId: string, soundId: string): void {
     const { store, toasts } = this._host
-    if (this._host.waitsForStop()) {
+    if (this._host.run().waitsForTools()) {
       this._host.atlas().refreshMusic(mapId)
       return
     }
@@ -100,14 +101,23 @@ export class MapSettings {
 
   chooseMood(mapId: string, mood: MapMood | null): void {
     const { store, toasts } = this._host
-    if (this._host.waitsForStop()) {
+    if (this._host.run().waitsForTools()) {
       this._host.atlas().refreshMood()
       return
     }
     const made = chooseMapMood(store, mapId, mood)
     if (!made) return
+    // The first mood of a game switches moods on, which a run that goes on does not take.
+    if (made.turnedOn && this._host.run().building.who === 'with-friends') {
+      // Translators: %s is a mood of a map, such as "Cave".
+      const words = _('Your friends will see “%s” in the next game.')
+      toasts.showUndoToast(
+        words.replace('%s', () => moodName(mood)),
+        made.offer,
+      )
+    }
     // The map one builds on stays bright, and nothing on it says why.
-    if (mood && mood !== 'clear') {
+    else if (mood && mood !== 'clear') {
       // Translators: %s is a mood of a map, such as "Cave".
       const words = _('You see “%s” when you play. Here it stays bright.')
       toasts.showUndoToast(
@@ -143,7 +153,7 @@ export class MapSettings {
 
   /** Lay another ground on the open map, and offer the way back. */
   layGround(mapId: string, ground: PictureRef): void {
-    if (this._host.waitsForStop()) return
+    if (this._host.run().waitsForStop()) return
     const { store, toasts } = this._host
     this._host.finishStroke()
     const step = layGround(store, mapId, ground)
@@ -159,7 +169,7 @@ export class MapSettings {
     const { store, toasts } = this._host
     return {
       undo: () => {
-        if (this._host.waitsForStop()) return
+        if (this._host.run().waitsForStop()) return
         if (!store.undoStep(mapId, step)) toasts.showToast(_('Somebody has built there since, so it stays.'))
       },
       left: () => store.isNewestStep(mapId, step),
@@ -202,7 +212,7 @@ export class MapSettings {
     const chosen = this._host.page() === 'world' ? this._host.selected()?.id : null
     const mapId = id || this._shown || chosen || places.ordered(scenes.scenes)[0]?.id
     const data = mapId ? project?.resource.maps.get(mapId)?.mapData : undefined
-    if (!project || !mapId || !data || this._host.waitsForStop()) return
+    if (!project || !mapId || !data || this._host.run().waitsForTools()) return
     presentMoodPicker(
       window,
       {
@@ -221,7 +231,7 @@ export class MapSettings {
   private async _presentGround(): Promise<void> {
     const { store, window, toasts } = this._host
     const mapId = this._shown
-    if (!mapId || this._host.waitsForStop()) return
+    if (!mapId || this._host.run().waitsForStop()) return
     this._host.finishStroke()
     const grounds = await groundsFor(store, mapId)
     // The pictures take a moment.
@@ -233,7 +243,7 @@ export class MapSettings {
   /** The open map in the editor, the selected one everywhere else. */
   private _presentSize(change?: SideChange): void {
     const { store, window } = this._host
-    if (this._host.waitsForStop()) return
+    if (this._host.run().waitsForStop()) return
     const isOpen = this._host.page() === 'map'
     const { project, data } = store
     const mapId = isOpen ? this._shown : this._host.selected()?.id

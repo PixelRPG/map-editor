@@ -331,6 +331,8 @@ export default async () => {
       act('play')
       heard()
       expect([run.waitsForStop(), heard()]).toStrictEqual([true, ['said']])
+      // With the tools here, what friends take in while they play waits no more.
+      expect([run.building.who, run.waitsForTools(), heard()]).toStrictEqual(['with-friends', false, []])
       state.view = 'world'
       expect([run.building.mayOpenAnother(), heard()]).toStrictEqual([false, ['Stop the game first. [To the map]']])
       offered.choose()

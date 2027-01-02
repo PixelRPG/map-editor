@@ -259,10 +259,14 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
       project: () => engine.gameProjectResource,
       localPlayerId: () => 'local',
       now: () => clock.now,
-      drawAgain: () =>
-        (engine as unknown as { redrawPictures(of: unknown): void }).redrawPictures(engine.gameProjectResource),
+      drawAgain: (spriteSetId) =>
+        (engine as unknown as { redrawPictures(...of: unknown[]): void }).redrawPictures(
+          engine.gameProjectResource,
+          spriteSetId,
+        ),
       applyLedEdit: (mapId, edit) =>
         (engine as unknown as Pick<PlayTogetherHost, 'applyLedEdit'>).applyLedEdit(mapId, edit),
+      takeLedAir: (mapId, air) => (engine as unknown as Pick<PlayTogetherHost, 'takeLedAir'>).takeLedAir(mapId, air),
     }),
     _backdropColor: Color.Transparent,
     _localPlayerId: 'local',
