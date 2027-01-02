@@ -231,10 +231,14 @@ export default async () => {
 
     await it('has the whole menu on a phone of 640 px, also while a proposal waits and with large letters', async () => {
       for (const letters of [1, 1.5]) {
-        const { usual, whileOneWaits } = probe.phoneMenuEnd(letters)
-        console.log(`[phone-chrome] the menu ends at ${usual} px, ${whileOneWaits} px while a proposal waits`)
+        const { usual, whileOneWaits, withFriends } = probe.phoneMenuEnd(letters)
+        console.log(
+          `[phone-chrome] the menu ends at ${usual} px, ${whileOneWaits} px while a proposal waits, ${withFriends} px with friends in`,
+        )
         expect(whileOneWaits).toBeGreaterThan(usual)
         expect(whileOneWaits).toBeLessThanOrEqual(640)
+        expect(withFriends).toBeGreaterThan(usual)
+        expect(withFriends).toBeLessThanOrEqual(640)
       }
     })
 

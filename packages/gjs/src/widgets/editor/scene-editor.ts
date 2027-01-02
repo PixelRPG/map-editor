@@ -1509,7 +1509,9 @@ export class SceneEditor extends Adw.Bin {
 
     const play = new Gio.Menu()
     play.append(_('Play from start'), 'win.play-from-start')
-    if (severalCanPlay(this._players)) play.append(playAsSeveral(this._players), 'win.play-as-several')
+    // With friends in, a phone has no room for it here, and the arrow beside Play has it as well.
+    if (severalCanPlay(this._players) && this._builtInRun !== 'with-friends')
+      play.append(playAsSeveral(this._players), 'win.play-as-several')
     // Translators: "Make together" is building a game with a friend, in a game that several can also play together.
     play.append(severalCanPlay(this._players) ? _('Make together…') : _('Together…'), 'win.share-session')
     root.append_section(null, play)
