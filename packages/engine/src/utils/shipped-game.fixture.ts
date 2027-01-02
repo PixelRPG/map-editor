@@ -46,7 +46,7 @@ import { type GameSystemRuntimeContext, systemsOf } from '../game-systems/game-s
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
-import { isOpenWater } from '../services/open-water.ts'
+import { openWaterAt } from '../services/open-water.ts'
 import { NO_TRACES, type Traces } from '../services/traces.ts'
 import { actorFoot, actorTile } from '../services/actor-tile.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
@@ -500,8 +500,8 @@ export function stand(
     walk,
     tileOf,
     surfaceAt,
-    /** Whether something falls into water that is thrown there. */
-    isWaterAt: (tileX: number, tileY: number) => isOpenWater(scene, mapResource, { tileX, tileY }),
+    /** The water something falls into that is thrown there. */
+    waterAt: (tileX: number, tileY: number) => openWaterAt(scene, mapResource, { tileX, tileY }),
     isOpen: (x: number, y: number) => isTileOpen(mapResource, x, y),
     map,
     bag: () => save()?.players.me?.bag,

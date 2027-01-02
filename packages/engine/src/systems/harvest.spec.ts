@@ -684,7 +684,7 @@ export default async () => {
           left + (i % columns),
           top + Math.floor(i / columns),
         ])
-        const wet = tiles.filter(([x, y]) => game.here.isWaterAt(x, y))
+        const wet = tiles.filter(([x, y]) => game.here.waterAt(x, y) === 'walled')
         return [
           wet.map(String),
           wet.filter(([x, y]) => game.here.isOpen(x, y)).length,

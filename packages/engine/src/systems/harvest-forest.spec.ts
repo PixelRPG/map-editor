@@ -414,7 +414,7 @@ export default async () => {
       expect(gaps().size).toBe(4)
       const isOpen = () => GAPS.map(([x, y]) => game.here.isOpen(x, y))
       expect(isOpen()).toStrictEqual([false, false, false, false])
-      const fallsIn = () => GAPS.map(([x, y]) => game.here.isWaterAt(x, y))
+      const fallsIn = () => GAPS.map(([x, y]) => game.here.waterAt(x, y) !== null)
       expect(fallsIn()).toStrictEqual([true, true, true, true])
       expect(() => game.here.way(farSide, gaps())).toThrow('the hero finds no way there')
       game.talk('forest-beetle', 'yes')
