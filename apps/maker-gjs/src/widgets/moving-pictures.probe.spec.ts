@@ -9,8 +9,8 @@ const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefine
 const SIGN = 188
 /** A piece of the pond. */
 const WATER = 60
-/** The well, whose steps are pictures of the sheet. */
-const WELL = 200
+/** Steps that are pictures of the sheet. */
+const DRAWN = { frames: [SIGN, SIGN + 1].map((spriteId) => ({ spriteId, duration: 300 })) }
 
 export default async () => {
   await describe('pictures that move in the app', async () => {
@@ -49,10 +49,11 @@ export default async () => {
           expect(await seen(app.pictures, () => app.pictures() > still)).toStrictEqual([still, still + 2, still])
         }
         await app.palette('tiles')
+        app.choose('garden', [SIGN], DRAWN)
         await app.paintRed()
         // All red there is nothing left that could flow, so a picture that moves by steps of its own says it.
-        await until(() => String(app.firstPixel(WELL)) === String(probe.RED))
-        expect(app.firstPixel(WELL)).toStrictEqual(probe.RED)
+        await until(() => String(app.firstPixel(SIGN)) === String(probe.RED))
+        expect(app.firstPixel(SIGN)).toStrictEqual(probe.RED)
       } finally {
         app.close()
       }

@@ -194,7 +194,7 @@ export default async () => {
           }
           expect(await why({ paper: 'tick', steps_of: CLOCK, name: 'x' })).toContain('name does not go with "steps_of"')
           expect(await why({ paper: 'tick', name: 'x', ms: 400 })).toContain('ms goes with "steps_of" only')
-          expect(await on('small', 'garden:Well')).toContain('Somebody drew steps for "garden#')
+          expect(await on('small', 'glasshouse#301')).toContain('Somebody drew steps for "glasshouse#301"')
           expect([fileOf(folder) === before, bench.kept.names()]).toStrictEqual([true, []])
         },
         PATIENT,

@@ -12,7 +12,7 @@ import { keyOfTile } from './blocked-tiles.ts'
 import { filmedMap, groupStage, memberOn } from './group-film.ts'
 import type { HeroStart } from './hero-start.ts'
 import { heroesIn, standingOf } from './heroes.ts'
-import { mapLeft, mapTop } from './map-bounds.ts'
+import { mapBottom, mapLeft, mapRight, mapTop } from './map-bounds.ts'
 import { isTileOpen, isWaterToSwim } from './tile-entry.ts'
 import { adjacentTile, triggerAt } from './trigger-at.ts'
 import { heroesPlayedHere } from './whose-eyes.ts'
@@ -92,16 +92,21 @@ export function placesWithFirst(
  * nobody's tile. `null` = the whole map has none.
  */
 export function freePlaceNear(scene: Scene, map: MapResource, { x, y }: { x: number; y: number }): TileCoord | null {
-  const { columns, rows } = map.mapData
-  const [left, top] = [mapLeft(map.mapData), mapTop(map.mapData)]
   const isFree = freeTiles(scene, map, null)
   const taken = new Set(heroesIn(scene).map(standingOf).map(keyOfTile))
-  const tiles = Array.from({ length: columns * rows }, (_, i) => ({
-    tileX: left + (i % columns),
-    tileY: top + Math.floor(i / columns),
-  }))
-  const far = ({ tileX, tileY }: TileCoord) => Math.hypot(tileX + 0.5 - x, tileY + 0.5 - y)
-  return tiles.sort((a, b) => far(a) - far(b)).find((tile) => !taken.has(keyOfTile(tile)) && isFree(tile)) ?? null
+  let best: TileCoord | null = null
+  let least = Number.POSITIVE_INFINITY
+  for (let tileY = mapTop(map.mapData); tileY < mapBottom(map.mapData); tileY++) {
+    for (let tileX = mapLeft(map.mapData); tileX < mapRight(map.mapData); tileX++) {
+      const far = Math.hypot(tileX + 0.5 - x, tileY + 0.5 - y)
+      const tile = { tileX, tileY }
+      // Asked last, and so of few: the map can have a quarter of a million tiles.
+      if (far >= least || taken.has(keyOfTile(tile)) || !isFree(tile)) continue
+      best = tile
+      least = far
+    }
+  }
+  return best
 }
 
 /**

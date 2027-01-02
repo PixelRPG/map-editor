@@ -80,8 +80,9 @@ jobs:
         # `node` — and `${{ runner.temp }}` inside a container expands to the
         # HOST path, not a path that exists in here.
         #
-        # `glibc` and `libstdc++` are there already and get their update here:
-        # the large installation below would replace them under a running Node.
+        # `install` leaves alone what the image has, so four get their update by
+        # name: the large installation below would replace `glibc` and `libstdc++`
+        # under a running Node, and `libzstd` without `zstd`, which packs nothing then.
         #
         # dnf stays with a mirror down to 1 kB a second: one that trickled held
         # a job for 20 minutes, until its time was up. Two that gave 220 kB a
@@ -90,7 +91,9 @@ jobs:
         # `zstd` packs the cache of the packages, and the week is its name.
         run: &prerequisites |
           printf '%s\n' 'minrate=300k' 'timeout=15' 'keepcache=True' >> /etc/dnf/dnf.conf
-          dnf install -y --setopt=install_weak_deps=False git tar xz zstd findutils libatomic glibc libstdc++
+          dnf do -y --setopt=install_weak_deps=False \
+            --action=install git tar xz zstd findutils libatomic \
+            --action=upgrade zstd libzstd glibc libstdc++
           echo "WEEK=$(date +%G-%V)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v6
@@ -213,6 +216,16 @@ jobs:
         with:
           path: /var/cache/libdnf5/*/packages
           key: packages-build-${{ env.WEEK }}
+
+      - name: See that they are kept
+        # Saving only warns when it kept nothing.
+        if: ${{ github.ref == 'refs/heads/main' && steps.packages.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@v6
+        with:
+          path: /var/cache/libdnf5/*/packages
+          key: packages-build-${{ env.WEEK }}
+          lookup-only: true
+          fail-on-cache-miss: true
 
       - name: Verify the toolkit floor matches the shipped runtime
         # The gate that makes the container choice above enforceable instead of
@@ -695,6 +708,15 @@ jobs:
           path: /var/cache/libdnf5/*/packages
           key: packages-display-${{ env.WEEK }}
 
+      - name: See that they are kept
+        if: ${{ github.ref == 'refs/heads/main' && steps.packages.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@v6
+        with:
+          path: /var/cache/libdnf5/*/packages
+          key: packages-display-${{ env.WEEK }}
+          lookup-only: true
+          fail-on-cache-miss: true
+
       - name: Build the maker
         id: maker
         background: true
@@ -906,9 +928,6 @@ jobs:
       - *dependencies
       - *rolldown
 
-      - name: Build the page
-        run: gjsify workspace @pixelrpg/game-browser build
-
       - name: Wait for the browsers
         wait: browsers
 
@@ -919,7 +938,26 @@ jobs:
           path: /var/cache/libdnf5/*/packages
           key: packages-webkit-${{ env.WEEK }}
 
+      - name: See that they are kept
+        if: ${{ github.ref == 'refs/heads/main' && steps.packages.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@v6
+        with:
+          path: /var/cache/libdnf5/*/packages
+          key: packages-webkit-${{ env.WEEK }}
+          lookup-only: true
+          fail-on-cache-miss: true
+
+      # The game needs GJS and nothing that is built.
+      - parallel:
+          - name: Build the page
+            run: gjsify workspace @pixelrpg/game-browser build
+
+          - name: A game goes from one GJS process to another, as in a home network
+            timeout-minutes: 2
+            run: node scripts/bring-game.mjs
+
       - name: Play in WebKitGTK
+        if: ${{ !cancelled() }}
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           GALLIUM_DRIVER: llvmpipe
@@ -944,11 +982,6 @@ jobs:
         run: |
           HOME="$(mktemp -d)" node scripts/line-in-browser.mjs firefox gjs
           scripts/with-display.sh node scripts/line-in-browser.mjs webkit
-
-      - name: A game goes from one GJS process to another, as in a home network
-        if: ${{ !cancelled() }}
-        timeout-minutes: 2
-        run: node scripts/bring-game.mjs
 
       # The screen is made for windows without GL, and a game is drawn with it.
       - name: A page and a GTK window look on while another page plays

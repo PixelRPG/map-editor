@@ -50,13 +50,11 @@ async function building(friendIn: 'room' | 'cave') {
     for (let i = 0; i < 100 && rig.guest.game.engine.currentMapId !== 'cave'; i++) await rig.pass(100)
     await rig.pass(600)
   } else await Promise.all([rig.leader, rig.guest].map(({ game }) => game.engine.gameProjectResource?.loadMap('cave')))
-  const waits: string[] = []
-  engine.events.on(EngineEvent.EDIT_WAITS, ({ kind }) => void waits.push(kind))
   const build = (command: Command, direction: 'apply' | 'revert' = 'apply') => {
     const map = mapAt(rig.leader, 'cave')
-    if (map && engine.mayEdit(command)) engine.editOtherMap(map, 'cave', { command, direction })
+    if (map) engine.editOtherMap(map, 'cave', { command, direction })
   }
-  return { ...rig, engine, waits, build }
+  return { ...rig, engine, build }
 }
 
 /** The same of a map at both devices: its things, and what was painted on that tile. */
@@ -115,12 +113,12 @@ export default async () => {
       expect(rig.along.problem).toBe(null)
     })
 
-    await it('does not do there what waits for the end of the run, and says so', async () => {
+    await it('says there what lies under everything, in both copies', async () => {
       const rig = await building('room')
-      rig.build(
-        new SetMapFloorCommand({ before: null, after: { layerId: 'ground', spriteSetId: 'tiles', spriteId: WALL } }),
-      )
-      expect([rig.waits, mapAt(rig.leader, 'cave')?.mapData.floor]).toStrictEqual([['map.floor'], undefined])
+      const floor = { layerId: 'ground', spriteSetId: 'tiles', spriteId: WALL }
+      rig.build(new SetMapFloorCommand({ before: null, after: floor }))
+      await rig.pass(400)
+      expect([rig.leader, rig.guest].map((one) => mapAt(one, 'cave')?.mapData.floor)).toStrictEqual([floor, floor])
     })
   })
 }

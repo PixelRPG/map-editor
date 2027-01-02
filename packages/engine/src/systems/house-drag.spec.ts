@@ -514,10 +514,7 @@ export default async () => {
       seatPlayers(t.scene.engine, [{ playerId: 'p1', source: { kind: 'keyboard', part: 'whole' } }, friend], 'p1')
       tap(t, 1, 3)
       t.drag('mouse', [1, 3], [7, 5])
-      expect([t.said.includes('waits'), t.scene.mapResource.mapData.zones]).toStrictEqual([
-        false,
-        [{ id: 'bakery', name: 'Bakery', cells: [[6, 7, 9]] }],
-      ])
+      expect(t.scene.mapResource.mapData.zones).toStrictEqual([{ id: 'bakery', name: 'Bakery', cells: [[6, 7, 9]] }])
     })
 
     /** The bench under a friend's brush, or a wall of the house. */

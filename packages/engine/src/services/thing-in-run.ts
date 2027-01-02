@@ -1,13 +1,15 @@
-import type { Actor, Entity, Scene } from 'excalibur'
+import { Actor, type Entity, type Scene } from 'excalibur'
 import {
   ActionRunComponent,
   AutoDueComponent,
+  CarriableComponent,
   CompanionComponent,
   EditWaitsComponent,
   FliesComponent,
   GameSaveStateComponent,
   HeroNearComponent,
   PlacementIdComponent,
+  PlayerComponent,
   RemovedFromMapComponent,
   StatsComponent,
   StatsRuntimeComponent,
@@ -17,10 +19,15 @@ import {
 import type { EntryChange } from '../engine/project-of-run.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
+import { sameJsonValue } from '../utils/json-edit.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { carriedBy, standOn } from './carrying.ts'
+import { freePlaceNear } from './hero-places.ts'
 import { heroesIn } from './heroes.ts'
+import { looksOn } from './looks-on.ts'
+import { isInBounds } from './map-bounds.ts'
+import { rememberTile } from './moved-things.ts'
 import { seededStats } from './stats-block.ts'
 
 /**
@@ -50,14 +57,18 @@ export function renewInRun(scene: MapScene, before: ObjectPlacement, now: Object
 
 /** Build the thing as `now` has it, with what `body` lived through, which is out of the world already. */
 function buildAgain(scene: MapScene, body: Entity, before: ObjectPlacement, now: ObjectPlacement): void {
-  const walkedTo = awayFrom(body, before)
+  standAgain(scene, body, now, awayFrom(body, before))
+}
+
+/** Build the thing with what `body` lived through, on the tile `at` or, without one, at home. */
+function standAgain(scene: MapScene, body: Entity, now: ObjectPlacement, at: TileCoord | null): void {
   scene.spawnPlacement(now)
   const fresh = bodyOf(scene, now.id)
   if (!fresh) return
   keepHearts(body, fresh)
   if (body.has(HeroNearComponent)) fresh.addComponent(new HeroNearComponent())
   if (body.has(AutoDueComponent)) fresh.addComponent(new AutoDueComponent())
-  if (walkedTo) standOn(scene.mapResource, fresh as Actor, walkedTo, now.layerId)
+  if (at) standOn(scene.mapResource, fresh as Actor, at, now.layerId)
 }
 
 /**
@@ -93,6 +104,48 @@ export function comeInRun(scene: MapScene, now: ObjectPlacement): void {
   things?.delete(now.id)
   if (taken) buildAgain(scene, taken.body, taken.home, now)
   else scene.spawnPlacement(now)
+}
+
+/** The map has other things than `before`, all at once: those that are the same stay as they are. */
+export function thingsFollow(scene: MapScene, before: readonly ObjectPlacement[]): void {
+  const gone = new Map(before.map((thing) => [thing.id, thing]))
+  const edits: (() => void)[] = []
+  for (const thing of scene.mapResource.mapData.objectPlacements ?? []) {
+    const was = gone.get(thing.id)
+    gone.delete(thing.id)
+    if (!was) edits.push(() => comeInRun(scene, thing))
+    else if (was !== thing && !sameJsonValue(was, thing)) edits.push(() => renewInRun(scene, was, thing))
+  }
+  // They make room first.
+  for (const thing of gone.values()) leaveInRun(scene, thing)
+  for (const edit of edits) edit()
+}
+
+/**
+ * The map ends elsewhere now. Whoever had walked off and is outside goes to the nearest free tile, as a hero
+ * does (`makeRoomOn`), and so does what somebody dropped there or threw there, be it still in the air: it is on the
+ * tile where it lands. What is carried is on none. Where the leader has them is not for a device to say that looks on.
+ */
+export function bringInside(scene: MapScene): void {
+  if (looksOn(scene)) return
+  const { mapResource } = scene
+  const map = mapResource.mapData
+  const things = new Map(map.objectPlacements?.map((thing) => [thing.id, thing]))
+  for (const body of [...scene.world.entities]) {
+    const at = body.get(TileTransformComponent)
+    if (!(body instanceof Actor) || !body.isActive || !at || body.has(PlayerComponent)) continue
+    if (isInBounds(map, at.tileX, at.tileY)) continue
+    const place = freePlaceNear(scene, mapResource, { x: at.tileX + 0.5, y: at.tileY + 0.5 })
+    if (!place) continue
+    const id = body.get(PlacementIdComponent)?.id
+    const home = body.has(CompanionComponent) ? undefined : things.get(id ?? '')
+    if (home && !isInUse(scene, body)) {
+      // In the middle of a step it would go on to where that ended.
+      remove(scene, body)
+      standAgain(scene, body, home, place)
+    } else standOn(mapResource, body, place, at.layerId)
+    if (body.has(CarriableComponent) && id) rememberTile(scene, mapResource, id, place)
+  }
 }
 
 function remove(scene: Scene, body: Entity): void {
@@ -142,9 +195,12 @@ function keepHearts(old: Entity, fresh: Entity): void {
 
 /** Somebody has it in hand, so an edit of it waits. */
 export function isInUse(scene: Scene, body: Entity): boolean {
-  return (
-    body.has(ActionRunComponent) || body.has(FliesComponent) || heroesIn(scene).some((hero) => carriedBy(hero) === body)
-  )
+  return body.has(ActionRunComponent) || isUp(scene, body)
+}
+
+/** Over a head or in the air, where it is on no tile. */
+function isUp(scene: Scene, body: Entity): boolean {
+  return body.has(FliesComponent) || heroesIn(scene).some((hero) => carriedBy(hero) === body)
 }
 
 /** The tile `body` is on, when that is not where `home` has it. */

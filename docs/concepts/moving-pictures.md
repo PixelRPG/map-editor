@@ -32,7 +32,7 @@ Nobody has to name an animation in a cell.
 - **`x` counts from the middle of the picture**, as the columns of a stroke do: a wider picture on the same sheet
   makes all cells wider, by as much on both sides (`grownSheet`), and then nothing has to be put right. Only a picture
   of several tiles is torn apart by that, whether it moves or not.
-- **Steps can also be pictures of the same sheet** (`frames`), as the well and the nail of `games/harvest` have them.
+- **Steps can also be pictures of the same sheet** (`frames`), as the nail of `games/harvest` has them.
   `neighbours` is for drawn steps of both kinds; a ready-made way knows its own.
 - **The picture itself is the one that stands still**: for somebody who wants no motion, from afar, and in an app that
   does not know the field. It is one of the steps only where `frames` names it.
@@ -128,8 +128,7 @@ themselves are longer.
 
 `games/harvest` has all of them, and most of it still stands: sunflowers, tufts, night flowers, reeds and flower tubs
 sway, ponds, stream, waterfall and fountain flow, the fires and candles flicker, the coins, the nail and the glitter on
-the floors glitter, fireflies fly. Its well has steps of its own, drawn as letters with the assistant's tools: a drop
-falls from the bucket, and a ring goes over the water.
+the floors glitter, fireflies fly. The nail has steps of its own, drawn as letters with the assistant's tools.
 
 ## On the drawing page
 
@@ -161,7 +160,7 @@ game, from below on a phone, over the page on a tablet and beside the column in 
   - **The switch begins as the ground is**: off where this tile does something else than most of those that move.
   - Own steps belong to the one tile they were drawn on, so there the switch rests.
 - **"Only here"** is asked before the page opens, as for a stroke, and the copy then moves in its own way.
-- **"Own steps"** is a card where somebody drew steps, as for the well. They come back with a tap on it for as long as
+- **"Own steps"** is a card where somebody drew steps, as for the nail. They come back with a tap on it for as long as
   the page is open, and by Undo after that.
 - **The movement belongs to the picture in the game.** An earlier version or a proposal on the paper plays in the small
   view in the ready-made way of today; drawn steps show the picture of today, so it stands there. Whoever opens the
@@ -177,7 +176,7 @@ of the heading. `moves-button.probe.spec.ts` holds that for each size of the pag
 
 "Draw the steps" below the ways makes steps to draw on, for a picture of up to 256 pixels (`stepsOn`). They begin as the
 picture moves at that moment, and with one copy where it stands still. Steps that are pictures of the sheet, as those of
-the well, become steps to draw on as well; the pictures stay on the sheet, for something else may show them. All of it is one Undo.
+the nail, become steps to draw on as well; the pictures stay on the sheet, for something else may show them. All of it is one Undo.
 
 - **The row above the picture shows the picture first and its steps behind it** (`own-steps-row.ts`), with words in a large window.
   The one before a step lies faintly below it. Page Up and Page Down go through them.
@@ -298,8 +297,8 @@ What it costs:
 
 ## Open questions
 
-- The drawn steps (the well and the nail of `games/harvest`) lie among the other pictures of a sheet, in the last rows
-  of the palette, where nobody needs them. "Draw the steps" makes them steps of their picture; nothing takes the old ones away.
+- The drawn steps of the nail of `games/harvest` lie among the other pictures of a sheet, in the last rows of the
+  palette, where nobody needs them. "Draw the steps" makes them steps of their picture; nothing takes the old ones away.
 - A new picture can only move once it is in the game.
 
 ## Where this is implemented

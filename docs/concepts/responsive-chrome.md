@@ -564,7 +564,7 @@ same choice; both go through `GameMaps.setMapMusic`. **Its mood is the
 next entry**, `win.map-mood`: the same list opens from the menu of a map in the
 World view, from Game › Rules and from "Find" ("night", "dark"), over whatever
 page one is on. Choosing a mood turns moods on. Both are there while friends play
-on, too, for they hear and see them at once; the ground and the size of the map wait.
+on, too, as are the ground and the size of the map: they hear and see all of it at once.
 
 `pin-sidebar: true` is **load-bearing**: without it, libadwaita
 auto-resets `show-sidebar` to `false` as part of the
@@ -929,10 +929,10 @@ the frame instead, which a phone that plays has no need of: without it
 nothing there would say that the game goes on. `phone-chrome.probe.spec.ts`
 holds that no control which ends the game of friends lies where Stop lay.
 The Play FAB is Play there, because it puts the tools away again. The
-menu leaves out the ground and the size of the map and the way to another
-map, which would only be refused.
-Every tool is there: the ground, the things, the layers and the areas
-change while friends play on
+menu leaves out the way to another map, which would only be refused, and
+"Play as two", which the arrow beside Play has as well: with both the
+menu would be longer than a phone is high (`phoneMenuEnd` measures it).
+Every tool is there: all of the map changes while friends play on
 ([`runtime-modes.md`](runtime-modes.md#building-while-friends-play-on)).
 A run that begins with the tools in it (§4.6's "Play here") has no entry
 point yet (`TODO.md`).
@@ -1084,7 +1084,7 @@ The fixes that turned out to matter:
 | `engine.blp`                      | Wrap `canvasContainer` in a `Gtk.ScrolledWindow` with `min-content-{width,height}: 1` + `hscrollbar-policy: external` (size-detach only, no scrollbars). Same trick, different layer | #57 |
 | `welcome-view.blp` recents column | Inner `Gtk.ScrolledWindow` gets `min-content-width: 1`. Dropped the `width-request: 320` floor on the recents column                                                                 | #60 |
 | `application-window.blp` `root_stack` + `shell_stack` | `hhomogeneous: false` + `vhomogeneous: false` on **both**. Default `true` measures **every page** and uses the max as the stack's size — the scene editor's WebGL canvas leaked into the atlas view's layout | #55 |
-| `brush-page.blp` palettes | `wrap: true` + `wrap-cap: 6` instead of `columns: 6`. `Adw.BottomSheet`'s page and bottom bar share one homogeneous `Gtk.Stack` (not ours to configure), so the closed sheet's minimum is the page's: six pinned 54 px columns were 378 px, and the ladder's `Adw.BreakpointBin` — which ignores its child's minimum — allocated the whole editor 18 px past a 360 px window. Caught by `phone-chrome.probe.spec.ts`, not by any log anyone read | this PR |
+| `brush-things.blp` palette | `wrap: true` + `wrap-cap: 6` instead of `columns: 6`. `Adw.BottomSheet`'s page and bottom bar share one homogeneous `Gtk.Stack` (not ours to configure), so the closed sheet's minimum is the page's: six pinned 54 px columns were 378 px, and the ladder's `Adw.BreakpointBin` — which ignores its child's minimum — allocated the whole editor 18 px past a 360 px window. Caught by `phone-chrome.probe.spec.ts`, not by any log anyone read | this PR |
 | `action-direction-matrix.ts` cells | `ellipsize: END` + `max-width-chars: 18` on the per-cell "N frames · Σms" caption. The grid is `column-homogeneous` over five columns, so one ~112 px unbreakable caption set a 5 × 112 + 4 × 8 = 592 px floor — 640 px with the detail pane's margins. Ellipsized, the cell's floor is its 48 px thumbnail | this PR |
 | `cast-view.blp` detail pane | `Adw.BreakpointBin` (`max-width: 420sp`) stacks `detail_header` (180 px preview + a `title-1` name that cannot wrap mid-word = 357 px) and `detail_actions` (two labelled pills = 352 px), and drops the preview to 128 px. The pane's `hscrollbar-policy: never` propagates its minimum straight to the window, so before this the WHOLE cast detail was clipped at 360 px, not scrolled | this PR |
 | `object-detail-pane.blp`, `tiles-detail-pane.blp` | The same bin and the same width. On a phone "Place on map" fills the page as it does for a person, the name stands in the header and in its field only (`detail_name` of the person's pane is hidden), and the walls switch of a sheet is its striped icon without the word, so that it stays in one row with the tools. |

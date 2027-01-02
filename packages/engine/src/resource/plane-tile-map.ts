@@ -14,6 +14,8 @@ import {
 } from 'excalibur'
 import { CollisionRegionsComponent } from '../components/collision-regions.component.ts'
 import { createRegionGrid, regionIndexOfTile } from '../services/collision-regions.ts'
+import { boundsIndex, isInBounds, type MapBounds, mapLeft, mapTop } from '../services/map-bounds.ts'
+import { makeChunkGrid } from '../services/tile-chunks.ts'
 import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
 import { drawBakedChunks } from '../services/baked-chunks.ts'
 
@@ -36,6 +38,19 @@ export interface PlaneOptions extends TileMapOptions {
 
 type Size = { -readonly [K in 'columns' | 'rows']: TileMap[K] }
 
+/** A plane of a map, whose edges can move. */
+export interface Plane extends TileMap {
+  /** The cell at the top left, see `MapData.origin`. */
+  readonly origin: Readonly<{ x: number; y: number }>
+  /** Have these edges from now on. A cell that stays keeps its tile. */
+  moveEdges(bounds: MapBounds): void
+}
+
+/** Tell a tilemap its size, which Excalibur lets nobody change. */
+export function sizeTo(tileMap: TileMap, { columns, rows }: MapBounds): void {
+  Object.assign(tileMap as Size, { columns, rows })
+}
+
 /**
  * A `TileMap` that makes a tile, and its collision geometry, only on request.
  *
@@ -56,39 +71,54 @@ type Size = { -readonly [K in 'columns' | 'rows']: TileMap[K] }
  * `services/collision-mode.ts` is the one switch, so the scene's
  * physics world and its tilemaps cannot disagree.
  */
-export class PlaneTileMap extends TileMap {
+export class PlaneTileMap extends TileMap implements Plane {
   private _collisionActive = false
 
   /** The cell at the top left, see `MapData.origin`. */
-  readonly origin: Readonly<{ x: number; y: number }>
+  private _origin = { x: 0, y: 0 }
 
   /** One place per cell, row by row, empty until somebody asks for the tile. */
-  private readonly cells: (Tile | undefined)[]
+  private cells: (Tile | undefined)[] = []
   private isMaking = false
 
   constructor(options: PlaneOptions) {
     super({ ...options, columns: 0, rows: 0 })
-    const { columns, rows } = options
-    Object.assign(this as Size, { columns, rows })
-    this.origin = { x: options.origin?.x ?? 0, y: options.origin?.y ?? 0 }
-    this.cells = new Array(columns * rows).fill(undefined)
     // What Excalibur itself still reads by index, which is its debug drawing.
     Object.defineProperty(this, 'tiles', { get: () => this.cells.map((_, index) => this.tileOfCell(index)) })
-    this.get(GraphicsComponent).localBounds = new BoundingBox({
-      left: 0,
-      top: 0,
-      right: columns * this.tileWidth * this.scale.x,
-      bottom: rows * this.tileHeight * this.scale.y,
-    }).translate(vec(this.origin.x * this.tileWidth, this.origin.y * this.tileHeight))
     // The base constructor starts dirty; with collision off there is
     // nothing to build until someone asks for it.
     this.internals._collidersDirty = false
     // Excalibur's own build meshes EVERY solid tile into one composite;
     // ours builds only the regions marked active (§ P4).
     this.internals._updateColliders = () => this.rebuildColliders()
-    this.regions = new CollisionRegionsComponent(createRegionGrid(options))
-    this.addComponent(this.regions)
+    this.moveEdges(options)
     this.sleepBody()
+  }
+
+  get origin(): Readonly<{ x: number; y: number }> {
+    return this._origin
+  }
+
+  /** What is baked and the walls around whoever walks are built anew, as both are laid out from the top left. */
+  moveEdges(bounds: MapBounds): void {
+    const { columns, rows } = bounds
+    const kept = this.madeTiles().filter(({ x, y }) => isInBounds(bounds, x, y))
+    this.dropColliders()
+    sizeTo(this, bounds)
+    this._origin = { x: mapLeft(bounds), y: mapTop(bounds) }
+    this.cells = new Array(columns * rows).fill(undefined)
+    for (const tile of kept) this.cells[boundsIndex(bounds, tile.x, tile.y)] = tile
+    this.get(GraphicsComponent).localBounds = new BoundingBox({
+      left: 0,
+      top: 0,
+      right: columns * this.tileWidth * this.scale.x,
+      bottom: rows * this.tileHeight * this.scale.y,
+    }).translate(vec(this._origin.x * this.tileWidth, this._origin.y * this.tileHeight))
+    this.regions = new CollisionRegionsComponent(createRegionGrid(bounds))
+    this.addComponent(this.regions, true)
+    // Whoever remembers a picture of the tiles by its number must not take the new ones for it.
+    const revision = this.get(BakedChunksComponent)?.revision ?? 0
+    this.addComponent(new BakedChunksComponent(makeChunkGrid(bounds), revision), true)
   }
 
   override getTile(x: number, y: number): Tile | null {
@@ -107,10 +137,7 @@ export class PlaneTileMap extends TileMap {
   }
 
   private indexOfCell(x: number, y: number): number {
-    const column = x - this.origin.x
-    const row = y - this.origin.y
-    if (column < 0 || row < 0 || column >= this.columns || row >= this.rows) return -1
-    return column + row * this.columns
+    return isInBounds(this, x, y) ? boundsIndex(this, x, y) : -1
   }
 
   /**
@@ -134,8 +161,8 @@ export class PlaneTileMap extends TileMap {
     for (const tile of this.cells) tile?.flagDirty()
   }
 
-  /** Region mask; written by `CollisionRegionSystem`. */
-  readonly regions: CollisionRegionsComponent
+  /** Region mask; written by `CollisionRegionSystem`. Another one when the map ends elsewhere. */
+  regions!: CollisionRegionsComponent
   private readonly originalOffsets = new WeakMap<Collider, Vector>()
 
   /** The colliders in the composite, by region index. A region without an entry has none built. */

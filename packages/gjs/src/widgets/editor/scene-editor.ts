@@ -1472,25 +1472,21 @@ export class SceneEditor extends Adw.Bin {
     view.append_item(whenItCan(_('Show how it begins'), 'win.show-beginning'))
     root.append_section(null, view)
 
-    // What waits for the end of a run that friends play on is not offered in it.
     const mayEdit = !this._playing && !this._picking
-    const mayChangeMap = mayEdit && this._builtInRun !== 'with-friends'
     if (mayEdit) {
       const music = new Gio.Menu()
       const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
       music.append(label.replaceAll('_', '__'), 'win.map-music')
       // Translators: an entry of a menu that opens the list of moods; %s is the one the map has, like "Night".
       music.append_item(moodItem(this._moodName ? _('Mood: %s').replace('%s', () => this._moodName) : _('Mood…')))
-      if (mayChangeMap) {
-        music.append(_('Ground of the map…'), 'win.map-ground')
-        music.append(_('Size of the map…'), 'win.map-size')
-      }
+      music.append(_('Ground of the map…'), 'win.map-ground')
+      music.append(_('Size of the map…'), 'win.map-size')
       root.append_section(null, music)
     }
 
-    // A canvas too narrow for the name keeps the list of maps here.
+    // A canvas too narrow for the name keeps the list of maps here. The run of friends is on this one.
     const maps = this._mapSwitcher.maps
-    if (mayChangeMap && !this._mapSwitcher.visible && maps.length > 1) {
+    if (mayEdit && this._builtInRun !== 'with-friends' && !this._mapSwitcher.visible && maps.length > 1) {
       const submenu = new Gio.Menu()
       for (const map of maps) {
         const item = Gio.MenuItem.new(map.name.replaceAll('_', '__'), null)
@@ -1513,7 +1509,9 @@ export class SceneEditor extends Adw.Bin {
 
     const play = new Gio.Menu()
     play.append(_('Play from start'), 'win.play-from-start')
-    if (severalCanPlay(this._players)) play.append(playAsSeveral(this._players), 'win.play-as-several')
+    // With friends in, a phone has no room for it here, and the arrow beside Play has it as well.
+    if (severalCanPlay(this._players) && this._builtInRun !== 'with-friends')
+      play.append(playAsSeveral(this._players), 'win.play-as-several')
     // Translators: "Make together" is building a game with a friend, in a game that several can also play together.
     play.append(severalCanPlay(this._players) ? _('Make together…') : _('Together…'), 'win.share-session')
     root.append_section(null, play)

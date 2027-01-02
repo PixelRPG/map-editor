@@ -58,11 +58,7 @@ export declare const InternalChildren: [
   "empty_state",
   "other_sheets",
   "empty_shelf",
-  "object_name",
-  "object_search_place",
-  "object_palette",
-  "objects_not_found",
-  "objects_empty",
+  "things",
   "zone_list",
 ];
 
@@ -103,10 +99,6 @@ export interface Children {
   _empty_state: Adw.StatusPage;
   _other_sheets: Gtk.Button;
   _empty_shelf: GObject.Object;
-  _object_name: Gtk.Label;
-  _object_search_place: Adw.Bin;
-  _object_palette: GObject.Object;
-  _objects_not_found: Gtk.Label;
-  _objects_empty: Gtk.Label;
+  _things: GObject.Object;
   _zone_list: GObject.Object;
 }

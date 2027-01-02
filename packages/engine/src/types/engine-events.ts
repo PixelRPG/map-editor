@@ -187,7 +187,6 @@ export enum EngineEvent {
   COMMAND_EXECUTED = 'command-executed',
   COMMAND_REVERTED = 'command-reverted',
   EDITS_SETTLED = 'edits-settled',
-  EDIT_WAITS = 'edit-waits',
   WAITS_FOR_NEXT_RUN = 'waits-for-next-run',
   REMOTE_COMMAND_APPLIED = 'remote-command-applied',
   LAYER_FLAG_CHANGED = 'layer-flag-changed',
@@ -1024,12 +1023,6 @@ export interface EngineEventMap {
    * the edit that made it so.
    */
   [EngineEvent.EDITS_SETTLED]: { mapId: string; edits: readonly string[] }
-  /**
-   * An edit was not done: it waits until the friends stop playing
-   * (`mayChangeInRun`). `kind` is `Command.kind`. For a host that
-   * has tools, to say so; nothing was changed and nothing crossed.
-   */
-  [EngineEvent.EDIT_WAITS]: { kind: string }
   /**
    * What was made reaches friends with the next run: a picture or a sound larger than a run sends, or
    * a new map somebody came to the door of. Said once in a run for each.

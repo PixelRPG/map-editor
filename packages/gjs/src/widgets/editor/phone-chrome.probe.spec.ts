@@ -231,10 +231,14 @@ export default async () => {
 
     await it('has the whole menu on a phone of 640 px, also while a proposal waits and with large letters', async () => {
       for (const letters of [1, 1.5]) {
-        const { usual, whileOneWaits } = probe.phoneMenuEnd(letters)
-        console.log(`[phone-chrome] the menu ends at ${usual} px, ${whileOneWaits} px while a proposal waits`)
+        const { usual, whileOneWaits, withFriends } = probe.phoneMenuEnd(letters)
+        console.log(
+          `[phone-chrome] the menu ends at ${usual} px, ${whileOneWaits} px while a proposal waits, ${withFriends} px with friends in`,
+        )
         expect(whileOneWaits).toBeGreaterThan(usual)
         expect(whileOneWaits).toBeLessThanOrEqual(640)
+        expect(withFriends).toBeGreaterThan(usual)
+        expect(withFriends).toBeLessThanOrEqual(640)
       }
     })
 
@@ -258,8 +262,8 @@ export default async () => {
         const buttons = after.enders.filter((ender) => ender.action === 'win.stop-for-all').length
         expect(buttons).toBe(layout === 'phone' ? 0 : 1)
         expect([after.inMenu, after.frame]).toStrictEqual([true, true])
-        // Friends hear and see these at once; the ground and the size of a map wait.
-        expect(after.ofTheMap).toStrictEqual(['win.map-music', 'win.map-mood'])
+        // Friends hear and see all of it at once.
+        expect(after.ofTheMap).toStrictEqual(['win.map-music', 'win.map-mood', 'win.map-ground', 'win.map-size'])
       }
     })
 

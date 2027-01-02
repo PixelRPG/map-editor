@@ -10807,9 +10807,6 @@ msgstr "Deine Freunde suchen dich gerade und kommen von selbst wieder dazu."
 msgid "Your friends are still playing"
 msgstr "Deine Freunde spielen noch"
 
-msgid "Your friends are still playing. Stop the game to change this."
-msgstr "Deine Freunde spielen noch. Beende das Spiel, um das zu ändern."
-
 msgid "Your friends are waiting. Press Play and it goes on for everybody."
 msgstr "Deine Freunde warten. Drück Spielen, dann geht es für alle weiter."
 

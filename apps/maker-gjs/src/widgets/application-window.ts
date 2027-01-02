@@ -11,12 +11,10 @@ import {
   createMapEditorDataOp,
   type EditorTool,
   isMapMood,
-  MOST_NOISE_SECONDS,
   playersOf,
   resolvePlayerCharacter,
   unreadEntriesOf,
   unreadMapEntriesOf,
-  type SoundKind,
 } from '@pixelrpg/engine'
 import {
   AddAnimationDialog,
@@ -36,7 +34,6 @@ import {
   watchInput,
   finishTyping,
   withoutSizeButtons,
-  chooseSoundFile,
   TileSheet,
 } from '@pixelrpg/gjs'
 import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
@@ -158,10 +155,7 @@ import { keepKeyboardPlace } from './keyboard-place.ts'
 import { keepTypingPlace } from './typing-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { presentMapDidNotOpen } from './world/map-dialogs.ts'
-import { playSamples } from '../services/own-voice.ts'
-import { MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
-import { SoundMaker } from '../services/sound-maker.ts'
-import { presentRecordSound } from './record-sound-dialog.ts'
+import { ownSounds } from '../services/own-sounds.ts'
 import { listProposals, openProposal } from '../services/open-proposal.ts'
 import { ProposalLine } from '../services/proposal-line.ts'
 import { MapPictures } from '../services/map-pictures.ts'
@@ -307,14 +301,10 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
   private readonly _gameFiles = keepingDays(DEFAULT_PROJECT_STORE_IO, this._earlierDays)
   private readonly _projectStore = new ProjectStore(this._gameFiles, new DeletedParts(deletedPartsDisk()))
   protected readonly _pictureKeeper = new PictureKeeper(this._projectStore, this._earlierDays)
-  private readonly _sounds: SoundMaker<Gtk.Widget> = new SoundMaker<Gtk.Widget>({
-    // Only somebody who wants a sound needs GStreamer's encoders.
-    tools: () => import('../services/sound-files.gst.ts'),
-    present: (request) => presentRecordSound(request, (samples, onEnd) => this._playRecording(samples, onEnd)),
-    chooseFile: chooseSoundFile,
-    nextName: (kind) => this._nextSoundName(kind),
-    add: (kind, fileName, bytes, own) => this._projectStore.addSound(kind, fileName, bytes, own),
-    report: (problem, fileName) => void this._toasts.showNotice(this._soundFileText(problem, fileName)),
+  private readonly _sounds = ownSounds({
+    store: this._projectStore,
+    toasts: this._toasts,
+    options: () => this._playerOptions,
   })
   private get _loadedProject(): LoadedProject | null {
     return this._projectStore.project
@@ -1231,7 +1221,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         this._places.touch()
       },
       itemMissing: () => this._toasts.showRunToast(itemMissingToastText()),
-      editWaits: () => this._ownRun.building.editWaits(),
       waitsForNextRun: (what) => this._ownRun.building.waitsForNextRun(what),
       targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
       wordsMissing: () => this._toasts.showRunToast(wordsMissingToastText()),
@@ -2619,31 +2608,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
 
   reportSkinFileProblem(problem: SkinFileProblem, saveTemplate: () => void): void {
     explainSkinFile(this, problem, saveTemplate)
-  }
-
-  /** As loud as the picker plays it later. */
-  private _playRecording(samples: Float32Array, onEnd: () => void): () => void {
-    const { muted, volumeMaster, volumeEffects } = this._playerOptions
-    return playSamples(samples, muted ? 0 : volumeMaster * volumeEffects, onEnd)
-  }
-
-  private _nextSoundName(kind: SoundKind): string {
-    // Translators: what a recording is called until somebody writes a better name; %d is its number.
-    const pattern = kind === 'music' ? _('My music %d') : _('My sound %d')
-    const taken = new Set(this._projectStore.soundOptions().sounds.map(({ label }) => label))
-    let n = 1
-    while (taken.has(pattern.replace('%d', String(n)))) n++
-    return pattern.replace('%d', String(n))
-  }
-
-  private _soundFileText(problem: SoundFileProblem, fileName: string): string {
-    const text = {
-      'no-sound': _('There is no sound in “%s” that a game can play.'),
-      'too-large': _('“%s” is too big. A sound can be %d MB at most.'),
-      'too-long': _('“%s” is longer than %d seconds. Add it as music instead.'),
-    }[problem]
-    const most = problem === 'too-large' ? MOST_SOUND_MB : MOST_NOISE_SECONDS
-    return text.replace('%d', String(most)).replace('%s', () => fileName)
   }
 
   /** Where the open game is; `null` while none is open. */

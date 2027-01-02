@@ -10,7 +10,6 @@ import { MapResource } from '../resource/MapResource.ts'
 import { copyMap } from '../sync/map-copy.ts'
 import { heardEdit } from '../sync/session-controller.ts'
 import type { LayerData, MapData } from '../types/data/index.ts'
-import { mayChangeInRun } from './edit-in-run.ts'
 import { ledEditIn } from './led-edit.ts'
 import { WHOLE_MAP } from './messages.ts'
 
@@ -31,6 +30,10 @@ const spot = { below: 'ground', above: null, plane: undefined }
 const move = { layerId: 'roofs', index: 0, previousIndex: 1, from: spot, to: spot }
 const visible = { layerId: 'roofs', visible: false, previousVisible: true }
 const area = { zoneId: 'wood', before: null, after: { name: 'Wood', mood: 'night' as const } }
+const gone = { tiles: [], things: [onRoofs], zones: [] }
+/** A thing with a component this app does not know. */
+const MADE = { ...onRoofs, defId: undefined, inline: { id: 'a', name: 'A', components: [{ type: 'no.such' }] } }
+const floor = { layerId: 'ground', spriteSetId: 'terrain', spriteId: 1 }
 const cell = { tileX: 1, tileY: 2, previousSprites: [{ spriteSetId: 'terrain', spriteId: 0 }] }
 const NO_CELLS = [
   { tileX: 0.5 },
@@ -80,15 +83,7 @@ const WHOLE_AND_BROKEN: readonly (readonly [{ kind: string; payload: unknown }, 
   ],
   [
     new commands.RemoveLayerCommand({ layer: roofs, index: 1, placements: [onRoofs] }),
-    [
-      { layer: 'roofs' },
-      { placements: [{ ...onRoofs, tileX: 'left' }] },
-      {
-        placements: [
-          { ...onRoofs, defId: undefined, inline: { id: 'a', name: 'A', components: [{ type: 'no.such' }] } },
-        ],
-      },
-    ],
+    [{ layer: 'roofs' }, { placements: [{ ...onRoofs, tileX: 'left' }] }, { placements: [MADE] }],
   ],
   [
     new commands.RenameLayerCommand({ layerId: 'roofs', name: 'Top', previousName: 'Roofs' }),
@@ -115,6 +110,20 @@ const WHOLE_AND_BROKEN: readonly (readonly [{ kind: string; payload: unknown }, 
     [{ cells: [[0, 2, 1]] }, { previous: null }, { previous: [null] }],
   ],
   [new commands.EditZoneCommand(area), [{ zoneId: '' }, { after: { name: '' } }, { after: null }]],
+  [
+    new commands.ResizeMapCommand({ before: { columns: 9, rows: 9 }, after: { columns: 4, rows: 9 }, gone }),
+    [
+      { after: { columns: 0, rows: 9 } },
+      { before: null },
+      { gone: { ...gone, things: [{ ...onRoofs, tileX: 'left' }] } },
+      { gone: { ...gone, things: [MADE] } },
+      { gone: { ...gone, tiles: 'all' } },
+    ],
+  ],
+  [
+    new commands.SetMapFloorCommand({ before: null, after: floor }),
+    [{ after: undefined }, { before: { ...floor, spriteId: 'grass' } }, { after: { layerId: 'ground' } }],
+  ],
 ]
 const room = MapResource.ofData({
   id: 'room',
@@ -163,10 +172,9 @@ export default async () => {
       expect(ledEditIn(word({ placement, replaced: placement, ifLike: 'x' }))?.command.kind).toBe('object.place')
     })
 
-    await it('is done when it is one of those a run may change, and not when a part of it is broken', async () => {
-      const inRun = Object.entries(BUILT_IN_COMMANDS).filter(([, make]) => mayChangeInRun(make({})))
+    await it('is done whatever it changes of a map, and not when a part of it is broken', async () => {
       const tried = WHOLE_AND_BROKEN.map(([{ kind }]) => kind)
-      expect([...tried, 'object.place', 'object.remove'].sort()).toStrictEqual(inRun.map(([kind]) => kind).sort())
+      expect([...tried, 'object.place', 'object.remove'].sort()).toStrictEqual(Object.keys(BUILT_IN_COMMANDS).sort())
       for (const [{ kind, payload }, broken] of WHOLE_AND_BROKEN) {
         const word = (change: object) => ({ kind, payload: sent({ ...(payload as object), ...change }) })
         expect([kind, ledEditIn({ ...word({}), direction: 'apply' })?.command.kind]).toStrictEqual([kind, kind])
@@ -195,14 +203,12 @@ export default async () => {
     })
 
     await it('is not done when it says nothing, whatever it is', async () => {
-      const kinds = Object.entries(BUILT_IN_COMMANDS).filter(([, make]) => mayChangeInRun(make({})))
-      for (const [kind] of kinds)
+      for (const kind of Object.keys(BUILT_IN_COMMANDS))
         for (const payload of [null, {}, 'all', []])
           expect([kind, payload, ledEditIn({ kind, payload, direction: 'apply' })]).toStrictEqual([kind, payload, null])
     })
 
     await it('is not done when it is of anything else, which no leader of this version says', async () => {
-      expect(ledEditIn({ kind: commands.SetMapFloorCommand.KIND, payload: {}, direction: 'apply' })).toBe(null)
       expect(ledEditIn({ kind: 'no.such', payload: {}, direction: 'apply' })).toBe(null)
     })
 

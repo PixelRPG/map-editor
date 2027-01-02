@@ -1,13 +1,6 @@
 /** What an assistant builds on the maps of somebody who works on them, alone or with a friend. GJS only: the words come from `gettext`. */
 import { describe, expect, it, on } from '@gjsify/unit'
-import {
-  AddLayerCommand,
-  type Command,
-  type Engine,
-  type MapData,
-  type ObjectPlacement,
-  PaintCellsCommand,
-} from '@pixelrpg/engine'
+import { type Command, type Engine, type MapData, type ObjectPlacement, PaintCellsCommand } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 import { until } from '@pixelrpg/engine/until'
 
@@ -39,14 +32,13 @@ async function table({ isOpen = true } = {}) {
   const store = new ProjectStore(noFiles())
   store.setProject({ resource, editHistories: host.histories } as unknown as LoadedProject)
   store.setCollabSession(host.session)
-  const asked = { isStroking: false, pointedAt: [] as Command[], opened: [] as string[], waits: false }
+  const asked = { isStroking: false, pointedAt: [] as Command[], opened: [] as string[] }
   const engine = () => {
     const { engine: real } = host
     if (!real) return null
     return Object.assign(Object.create(real) as Engine, {
       isStroking: () => asked.isStroking,
       pointAt: (command: Command) => void asked.pointedAt.push(command),
-      isEditable: (command: Command) => !(asked.waits && command instanceof AddLayerCommand),
     })
   }
   store.liveEngine = engine
@@ -208,14 +200,10 @@ export default async () => {
         t.store.changePlacement('room', 'caller', (now) => ({ ...now, tileX: 3 }))
         await refused(late, { kind: 'changed', names: ['1 tile of cave', 'caller'] })
 
-        // Friends play, and a part of it has to wait: so does all that came with it.
         const layered = t.stepTo((room) => {
           room.layers.push({ ...room.layers[0], id: 'roof', name: 'Roof', sprites: [tile(1, 1, 5)] })
           room.objectPlacements = [CALLER]
         })
-        t.asked.waits = true
-        await refused(layered, { kind: 'run' })
-        t.asked.waits = false
         t.asked.isStroking = true
         await refused(layered, { kind: 'busy' })
         t.asked.isStroking = false

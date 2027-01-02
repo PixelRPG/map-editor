@@ -51,9 +51,9 @@ export default async () => {
     await it('is silent once it was let go', async () => {
       const { engine, host, subscriptions } = relayed()
       let heard = 0
-      host.on(EngineEvent.EDIT_WAITS, () => void heard++)
+      host.on(EngineEvent.PROJECT_LOADED, () => void heard++)
       for (const subscription of subscriptions) subscription.close()
-      engine.emit(EngineEvent.EDIT_WAITS, { kind: 'layer.add' })
+      engine.emit(EngineEvent.PROJECT_LOADED, 'game-project.json')
       expect(heard).toBe(0)
     })
   })

@@ -1,3 +1,4 @@
+import { boundsOf, isInBounds, type MapBounds } from '../services/map-bounds.ts'
 import { layerById } from '../services/map-lookup.ts'
 import { DataTileMap } from './data-tile-map.ts'
 import type { Loadable } from 'excalibur'
@@ -9,6 +10,7 @@ import { collectHiddenLayerIds } from '../services/layer-visibility.ts'
 import {
   getSpritesAt,
   iterateOccupiedCoords,
+  moveShadowEdges,
   parseShadowCoordKey,
   setInitialSprites,
   shadowCoordKey,
@@ -40,6 +42,7 @@ import {
   initialSpritesInBits,
   TILES_IN_A_BIT,
 } from './tilemap-builder.ts'
+import type { Plane } from './plane-tile-map.ts'
 
 /**
  * Resource class for loading custom Map format into Excalibur.
@@ -71,7 +74,7 @@ export class MapResource implements Loadable<TileMap> {
    * contract) points at the ground-plane tilemap for backwards
    * compatibility with callers that don't know about planes.
    */
-  private tileMapsByPlane: Map<LayerPlane, TileMap> = new Map()
+  private tileMapsByPlane: Map<LayerPlane, Plane> = new Map()
   /** How often the data was opened for a change or changed, see {@link tileMapsInBits}. */
   private tileMapsTouched = 0
   private _collisionRevision = 0
@@ -222,13 +225,13 @@ export class MapResource implements Loadable<TileMap> {
       if (!this._mapData) throw new Error('Map resource not loaded')
       const { tileMapsTouched } = this
       const planes = buildPlaneTileMaps(this._mapData)
-      yield* this.fillTileMaps(planes)
+      this.seedShadows(planes, yield* this.putTiles(planes, this._mapData))
       if (tileMapsTouched !== this.tileMapsTouched || this.tileMapsByPlane.size > 0) continue
       this.takeTileMaps(planes)
     }
   }
 
-  private takeTileMaps(planes: Map<LayerPlane, TileMap>): void {
+  private takeTileMaps(planes: Map<LayerPlane, Plane>): void {
     // Loadable<TileMap> contract — point `data` at the ground
     // tilemap. Callers that need a specific plane should walk the
     // scene by `TileMapPlaneComponent` instead.
@@ -238,13 +241,17 @@ export class MapResource implements Loadable<TileMap> {
     this.data = groundTileMap
   }
 
-  private *fillTileMaps(planes: ReadonlyMap<LayerPlane, TileMap>): Bits<void> {
-    const initialSprites = yield* initialSpritesInBits(this._mapData, planes, (sprite, plane) => {
+  /** Put the pictures and the walls of `data` on the tiles. Answers what lies where. */
+  private *putTiles(
+    planes: ReadonlyMap<LayerPlane, TileMap>,
+    data: MapData,
+  ): Bits<ReadonlyMap<LayerPlane, InitialSprites>> {
+    const initialSprites = yield* initialSpritesInBits(data, planes, (sprite, plane) => {
       const ref = this.collisionRef(sprite.spriteSetId, sprite.spriteId, sprite.solid)
       return plane === 'overlay' ? this.refAboveHero(sprite, ref) : ref
     })
-    this.seedShadows(planes, initialSprites)
     yield* this.applyInitialGraphics(planes, initialSprites)
+    return initialSprites
   }
 
   /**
@@ -257,10 +264,7 @@ export class MapResource implements Loadable<TileMap> {
     this.tileMapsTouched++
     const planes = buildPlaneTileMaps(this._mapData, DataTileMap)
     this.tileMapsByPlane = planes
-    this.seedShadows(
-      planes,
-      collectInitialSprites(this._mapData, planes, () => ({ solid: false })),
-    )
+    this.seedShadows(planes, spritesOnly(this._mapData, planes))
   }
 
   private seedShadows(
@@ -290,12 +294,40 @@ export class MapResource implements Loadable<TileMap> {
    * `change` sees all that was painted. Take the old ones out of the scene first.
    */
   rebuildTileMaps(change: (map: MapData) => void): void {
-    const isForData = this.tileMapsByPlane.get(DEFAULT_LAYER_PLANE) instanceof DataTileMap
+    const { isForData } = this
     this.releaseTileMaps()
     change(this._mapData)
     this._collisionRevision++
     if (isForData) this.openForData()
     else this.ensureTileMaps()
+    if (this.swimming) this.refreshWater()
+  }
+
+  /**
+   * Change the data so that the map ends elsewhere, and move the edges of the tilemaps along. What stays on
+   * the map has to stay as it was: only the cells that are new are filled, or a big map stood still for it.
+   */
+  moveEdges(change: (map: MapData) => void): void {
+    const before = boundsOf(this._mapData)
+    this.tileMapsTouched++
+    this.syncShadowToMapData()
+    change(this._mapData)
+    this._collisionRevision++
+    for (const tileMap of this.tileMapsByPlane.values()) tileMap.moveEdges(this._mapData)
+    const added = onlyOutside(this._mapData, before)
+    const planes = this.tileMapsByPlane
+    const sprites = this.isForData ? spritesOnly(added, planes) : atOnce(this.putTiles(planes, added))
+    for (const [plane, tileMap] of planes) {
+      const editor = tileMap.get(MapEditorComponent)
+      if (editor) moveShadowEdges(editor, this._mapData, sprites.get(plane) ?? new Map())
+    }
+    // Only what is new: a thing may hold a tile of the others solid, like a rock in the water.
+    if (this.swimming) this.refreshWater((x, y) => !isInBounds(before, x, y))
+  }
+
+  /** Whether only the data is open, see {@link openForData}. */
+  private get isForData(): boolean {
+    return this.tileMapsByPlane.get(DEFAULT_LAYER_PLANE) instanceof DataTileMap
   }
 
   addToScene(scene: Scene): void {
@@ -485,7 +517,7 @@ export class MapResource implements Loadable<TileMap> {
 
   private swimming = false
   /** Tiles that are open for this run's swimmer only. */
-  private readonly swimOnly = new Set<Tile>()
+  private readonly swimOnly = new WeakSet<Tile>()
 
   /** Whether a run whose hero can swim is on. */
   get isSwimming(): boolean {
@@ -501,7 +533,14 @@ export class MapResource implements Loadable<TileMap> {
   setSwimming(swimming: boolean): void {
     if (this.swimming === swimming) return
     this.swimming = swimming
-    this.refreshTileSolidsWhere((r) => this.definitionOf(r.spriteSetId, r.spriteId)?.tileProperties?.swimmable === true)
+    this.refreshWater()
+  }
+
+  private refreshWater(isMeant?: (x: number, y: number) => boolean): void {
+    this.refreshTileSolidsWhere(
+      (r) => this.definitionOf(r.spriteSetId, r.spriteId)?.tileProperties?.swimmable === true,
+      isMeant,
+    )
   }
 
   /** The cells where a gate stands during a run, and whether it is open. */
@@ -544,12 +583,16 @@ export class MapResource implements Loadable<TileMap> {
   }
 
   /** Recompute `tile.solid` for every tile holding a sprite ref matching `matches`. */
-  private refreshTileSolidsWhere(matches: (ref: TileSpriteRef) => boolean): void {
+  private refreshTileSolidsWhere(
+    matches: (ref: TileSpriteRef) => boolean,
+    isMeant: (x: number, y: number) => boolean = () => true,
+  ): void {
     this._collisionRevision++
     for (const tilemap of this.tileMapsByPlane.values()) {
       const editor = tilemap.get(MapEditorComponent)
       if (!editor) continue
       for (const { tileX, tileY } of iterateOccupiedCoords(editor)) {
+        if (!isMeant(tileX, tileY)) continue
         const refs = getSpritesAt(editor, tileX, tileY)
         if (refs.some(matches)) {
           const tile = tilemap.getTile(tileX, tileY)
@@ -720,4 +763,18 @@ export class MapResource implements Loadable<TileMap> {
     // scene use (`ensureTileMaps`) — `data` stays unset until then.
     return !!this._mapData
   }
+}
+
+/** What lies where, for a map whose data is open and nothing else. */
+function spritesOnly(data: MapData, planes: ReadonlyMap<LayerPlane, TileMap>): Map<LayerPlane, InitialSprites> {
+  return collectInitialSprites(data, planes, () => ({ solid: false }))
+}
+
+/** `map` with the tiles that are not on the cells of `bounds`. */
+function onlyOutside(map: MapData, bounds: MapBounds): MapData {
+  const layers = map.layers.map((layer) => ({
+    ...layer,
+    sprites: layer.sprites?.filter(({ x, y }) => !isInBounds(bounds, x, y)),
+  }))
+  return { ...map, layers }
 }

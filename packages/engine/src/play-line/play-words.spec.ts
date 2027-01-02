@@ -1,6 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
-import { mayChangeInRun } from './edit-in-run.ts'
 import * as filePieces from './file-pieces.ts'
 import type { GameMarks, Lacks } from './game-marks.ts'
 import { EDITS, type ProjectWord, type SheetWord } from './game-words.ts'
@@ -12,12 +11,12 @@ import { EVENTS } from './what-crosses.ts'
 
 /** What an app with this version understands of the run another device leads. */
 const WORDS = {
-  version: 20,
+  version: 21,
   kinds:
     'bag building cannot edit file-piece file-want game hands look-on part places project ready refused reply scene sent-away sheet skip step whole',
   /** Edits of a map. */
   commands:
-    'layer.add layer.duplicate layer.remove layer.rename layer.reorder layer.set-locked layer.set-plane layer.set-visibility object.place object.remove tile.cells tile.erase tile.fill tile.paint zone.edit zone.paint',
+    'layer.add layer.duplicate layer.remove layer.rename layer.reorder layer.set-locked layer.set-plane layer.set-visibility map.floor map.resize object.place object.remove tile.cells tile.erase tile.fill tile.paint zone.edit zone.paint',
   /** Edits of the project, and what each says. */
   project: {
     'entity.upsert': 'entity',
@@ -171,7 +170,6 @@ const ADVICE = 'raise PLAY_VERSION, then write the new words and the version her
 export default async () => {
   await describe('what the devices of a run can say to each other', async () => {
     await it(`is the same for everybody with one version: if this fails, ${ADVICE}`, async () => {
-      const commands = Object.entries(BUILT_IN_COMMANDS).filter(([, make]) => mayChangeInRun(make({})))
       const project = Object.entries(EDITS).map(([kind, fields]) => [
         kind.replace('__project/', ''),
         Object.keys(fields),
@@ -179,10 +177,7 @@ export default async () => {
       expect({
         version: messages.PLAY_VERSION,
         kinds: kindsIn([messages, hands, filePieces]),
-        commands: commands
-          .map(([kind]) => kind)
-          .sort()
-          .join(' '),
+        commands: Object.keys(BUILT_IN_COMMANDS).sort().join(' '),
         project: Object.fromEntries(project.map(([kind, fields]) => [kind, (fields as string[]).join(' ')])),
       }).toStrictEqual(WORDS)
       const heard = Object.entries(EVENTS).filter(([, { crosses }]) => crosses)

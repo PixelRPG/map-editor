@@ -166,16 +166,14 @@ export default async () => {
       }
     })
 
-    await it('waits while the friend plays the map', async () => {
+    await it('comes while the friend plays the map, who changes none then', async () => {
       const rig = await bothOpen()
       rig.guest.engine?.setRuntimeMode(true)
       expect(rig.guest.resize('room', { columns: 9, rows: 4 })).toBe(null)
       rig.host.resize('room', { columns: 6, rows: 4 })
       await settle()
-      expect(sizes(rig)[1]).toStrictEqual(SMALL)
+      expect([sizes(rig)[1].columns, rig.guest.engine?.isPlayedHere()]).toStrictEqual([6, true])
       rig.guest.engine?.setRuntimeMode(false)
-      await settle()
-      expect(sizes(rig)[1].columns).toBe(6)
       same(rig)
       await rig.close()
     })

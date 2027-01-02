@@ -1,0 +1,66 @@
+using Gtk 4.0;
+using Adw 1;
+
+// The page "Things" of the Brush page: what stands in the Library, to put on the map.
+template $PixelRpgBrushThings : Adw.Bin {
+  Gtk.Box {
+    orientation: vertical;
+    spacing: 6;
+
+    // The chosen one says its whole name here; below its picture a
+    // long one is cut.
+    Gtk.Box {
+      orientation: horizontal;
+      spacing: 6;
+
+      Gtk.Label chosen_name {
+        halign: start;
+        hexpand: true;
+        ellipsize: end;
+        styles ["heading"]
+      }
+
+      Gtk.Button {
+        label: _("New thing");
+        action-name: "win.new-thing";
+        tooltip-text: _("Make a new thing in the Library");
+        styles ["flat"]
+      }
+    }
+
+    // The search, once there are many things.
+    Adw.Bin search_place {
+      visible: false;
+    }
+
+    // Six columns as the natural width with ellipsizing captions:
+    // `wrap` keeps the per-line minimum at one swatch, so the page
+    // still fits a 360 px phone — and the sheet's minimum is never
+    // private, because `Adw.BottomSheet` keeps its page and its
+    // bottom bar in one homogeneous `Gtk.Stack`.
+    $PixelRpgTilePalette palette {
+      tile-size: 48;
+      show-names: true;
+      wrap: true;
+      wrap-cap: 6;
+      aspect-mode: "contain";
+      styles ["object-brush-palette"]
+    }
+
+    Gtk.Label not_found {
+      label: _("Nothing found");
+      visible: false;
+      halign: start;
+      styles ["dim-label"]
+    }
+
+    // Shown only when the project has no placeable objects at all,
+    // so the Things page is never an empty box.
+    Gtk.Label empty {
+      label: _("No things in the library yet");
+      visible: false;
+      halign: start;
+      styles ["dim-label"]
+    }
+  }
+}

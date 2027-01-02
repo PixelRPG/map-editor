@@ -1,14 +1,12 @@
 import type { Tile, TileMap } from 'excalibur'
 import { Vector } from 'excalibur'
 import type { TileSpriteRef } from '../components/map-editor.component.ts'
-import { BakedChunksComponent } from '../components/baked-chunks.component.ts'
-import { makeChunkGrid } from '../services/tile-chunks.ts'
 import { TileMapPlaneComponent, zFor } from '../components/tilemap-plane.component.ts'
 import { copyTileSprite, shadowCoordKey } from '../services/map-editor-shadow.service.ts'
 import type { LayerData, LayerPlane, MapData, SpriteDataMap } from '../types/index.ts'
 import { DEFAULT_LAYER_PLANE, LAYER_PLANES } from '../types/data/LayerData.ts'
 import { atOnce, type Bits } from '../utils/in-slices.ts'
-import { type PlaneOptions, PlaneTileMap } from './plane-tile-map.ts'
+import { type Plane, type PlaneOptions, PlaneTileMap } from './plane-tile-map.ts'
 import { type TileCollisionRef, tileCollisionOf } from './tile-collision.ts'
 import { applyTileColliders } from './tile-collider.ts'
 
@@ -44,16 +42,16 @@ export type CollisionProbe = (sprite: SpriteDataMap, plane: LayerPlane) => TileC
  * `TileEditorSystem` look the plane-matching tilemap up on every click
  * without first checking whether that plane exists.
  *
- * `Plane` is the kind of tilemap; another one than the default is for a map
+ * `Kind` is the kind of tilemap; another one than the default is for a map
  * no scene shows.
  */
 export function buildPlaneTileMaps(
   data: MapData,
-  Plane: new (options: PlaneOptions) => TileMap = PlaneTileMap,
-): Map<LayerPlane, TileMap> {
-  const byPlane = new Map<LayerPlane, TileMap>()
+  Kind: new (options: PlaneOptions) => Plane = PlaneTileMap,
+): Map<LayerPlane, Plane> {
+  const byPlane = new Map<LayerPlane, Plane>()
   for (const plane of LAYER_PLANES) {
-    const tilemap = new Plane({
+    const tilemap = new Kind({
       name: `${data.name}:${plane}`,
       pos: data.pos ? new Vector(data.pos.x, data.pos.y) : undefined,
       tileWidth: data.tileWidth,
@@ -73,7 +71,6 @@ export function buildPlaneTileMaps(
       compositeStrategy: 'separate',
     })
     tilemap.addComponent(new TileMapPlaneComponent(plane))
-    tilemap.addComponent(new BakedChunksComponent(makeChunkGrid(data)))
     tilemap.z = zFor(plane)
     byPlane.set(plane, tilemap)
   }
