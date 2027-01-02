@@ -181,7 +181,8 @@ export function largeTextTour(language: string, what: 'pages' | 'dialogs', limit
   }
   const { stages, close } = what === 'pages' ? tourOfPages(look, size) : tourOfDialogs(look, size)
   return {
-    stages: stages.map(({ name, go }) => ({
+    stages: stages.map(({ chapter, name, go }) => ({
+      chapter,
       name,
       async look(): Promise<{ unseen: Unseen; newGame: string; places: number }> {
         const seenBefore = places

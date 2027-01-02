@@ -65,23 +65,20 @@ export function failureLines(lines) {
 export class TestTimes {
   #last = Date.now()
   #rest = ''
-  #all = []
+  /** Each with the path of its spec, which is known once that is done. */
+  all = []
 
   hear(text) {
     const lines = (this.#rest + text).split('\n')
     this.#rest = lines.pop()
     for (const line of lines) {
+      for (const { path } of specsSaid([line]).values()) for (const one of this.all) one.path ??= path
       const name = line.match(/^ +[✔❌⏱] (.+?)(?: +\(-?[\d.]+m?s\))?$/)?.[1]
       if (!name) continue
       const now = Date.now()
-      this.#all.push({ name, ms: now - this.#last })
+      this.all.push({ name, ms: now - this.#last })
       this.#last = now
     }
-  }
-
-  /** Those that took longer than `ms`, the longest first. */
-  over(ms) {
-    return this.#all.filter((one) => one.ms > ms).sort((a, b) => b.ms - a.ms)
   }
 }
 
@@ -142,6 +139,15 @@ export function annotate(title, late, said) {
   const first = said.findIndex((line) => /^\s*[❌⏱✖] /.test(line))
   const message = late ?? said.slice(Math.max(first, 0), Math.max(first, 0) + DETAIL_LINES).join('\n')
   annotation('error', title, message)
+}
+
+/** Names the tests that a slow runner would end at their time limit; `slow` is what `slowTests` found. */
+export function warnOfSlowTests(slow) {
+  for (const { name, path, seconds } of slow) {
+    const said = `${path} › ${name} takes ${seconds} s on a runner of usual speed, and a slow one may take twice as long: its time may run out there. Cut it in two.`
+    console.log(`\n⚠ ${said}`)
+    annotation('warning', 'A slow test', said)
+  }
 }
 
 /** Names those of the green `parts` that come near their time limit. */

@@ -9,10 +9,12 @@
  *
  * The same for a spec: `maps.gjs.spec.ts` ran into the 120 s of its `describe` on a runner of usual speed.
  *
+ * And for a test: those of the way through all pages took half of their 30 s, and a runner at half speed made three red.
+ *
  * Fails (exit 1) with what came out instead.
  */
 import { deepStrictEqual } from 'node:assert'
-import { grownParts, grownWords, longSpecs, longWords } from './part-times.mjs'
+import { grownParts, grownWords, longSpecs, longWords, slowTests } from './part-times.mjs'
 
 const KEPT = { a: 80, b: 70, c: 20, d: 90 }
 /** A run on a machine that takes `pace` times as long as usual; `more` are seconds by spec that are not as kept. */
@@ -53,6 +55,24 @@ for (const pace of [0.8, 1, 1.5]) {
   deepStrictEqual(longAt(pace), [['f', 100]], `a spec over its limit, and one with a limit of its own, at pace ${pace}`)
 }
 deepStrictEqual(longWords({ path: 'x', seconds: 100 }).includes('x takes 100 s'), true, 'it says which spec')
+
+const TEXTS = { own: 'const LIMIT = 60_000', usual: 'setTimeout(go, 1_000)' }
+for (const pace of [0.8, 1, 2]) {
+  const tests = [
+    ['short', 'usual', 9],
+    ['long', 'usual', 14],
+    ['longer', 'usual', 20],
+    ['may take long', 'own', 25],
+  ].map(([name, path, seconds]) => ({ name, path, ms: seconds * 1000 * pace }))
+  deepStrictEqual(
+    slowTests(tests, pace, (path) => TEXTS[path]).map(({ name, seconds }) => [name, seconds]),
+    [
+      ['longer', 20],
+      ['long', 14],
+    ],
+    `the tests that take too much of their limit, at pace ${pace}`,
+  )
+}
 deepStrictEqual(grownWords({ seconds: 180, lines: ['x'] }).at(-1), 'x', 'the line to add comes last')
 
-console.log('✓ A part or a spec that grows is red at every pace of the machine, and no other')
+console.log('✓ A part, a spec or a test that grows is named at every pace of the machine, and no other')

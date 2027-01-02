@@ -266,6 +266,7 @@ const GAME_SECTIONS = [
   'checkup',
   'about',
 ]
+const HALF_OF_SECTIONS = 5
 
 /**
  * The lists beside the canvas are filled once the engine is up. Without a graphics card
@@ -293,32 +294,34 @@ export async function mapIsUp(parts: Parts, id = MAP): Promise<void> {
   await mapIsOpen(parts, id)
 }
 
-/** The lists of the Library, one entry of each, a word that finds nothing, and the pages of a game that has none yet. */
-async function seeLibrary(
-  parts: Parts,
-  act: (name: string, value?: string) => void,
-  look: (place: string) => void | Promise<void>,
-  walk: Walk,
-): Promise<void> {
-  const { navigation, castView, objectsView, tilesView } = parts._library_view
-  const see = async (place: string) => {
+type Act = (name: string, value?: string) => void
+type LookAt = (place: string) => void | Promise<void>
+
+/** One entry of each list of the Library, or more: the action that opens it, and its id. */
+const LIBRARY_ENTRIES = {
+  characters: [['open-character', 'owl']],
+  things: [['open-object', 'garden-sign']],
+  graphics: [
+    ['open-tileset', MAP],
+    ['open-appearance', 'people-child'],
+  ],
+} as const
+
+/** Looks at the Library once it stands still. */
+const libraryLook =
+  ({ _library_view: { navigation } }: Parts, look: LookAt, walk: Walk) =>
+  async (place: string) => {
     walk.does(`the library shows ${place}`)
     await atRest(navigation)
     await look(`library: ${place}`)
   }
-  const lists = [
-    { chip: 'characters', list: castView, entries: [['open-character', 'owl']] },
-    { chip: 'things', list: objectsView, entries: [['open-object', 'garden-sign']] },
-    {
-      chip: 'graphics',
-      list: tilesView,
-      entries: [
-        ['open-tileset', MAP],
-        ['open-appearance', 'people-child'],
-      ],
-    },
-  ]
-  for (const { chip, list, entries } of lists) {
+
+/** The lists of these `chips`, a word that finds nothing in them, and their entries. */
+async function seeLists(parts: Parts, act: Act, see: LookAt, chips: readonly (keyof typeof LIBRARY_ENTRIES)[]) {
+  const { navigation, castView, objectsView, tilesView } = parts._library_view
+  const lists = { characters: castView, things: objectsView, graphics: tilesView }
+  for (const chip of chips) {
+    const [list, entries] = [lists[chip], LIBRARY_ENTRIES[chip]]
     act('library-chip', chip)
     await see(chip)
     const { entry } = (list as unknown as { _search: LibrarySearch })._search
@@ -333,6 +336,11 @@ async function seeLibrary(
       navigation.set_show_content(false)
     }
   }
+}
+
+/** Some of a list chosen, and the pages of a game that has none yet. */
+async function seeChosenAndNone(parts: Parts, act: Act, see: LookAt): Promise<void> {
+  const { castView, objectsView } = parts._library_view
   for (const { chip, list, id } of [
     { chip: 'characters', list: castView, id: 'owl' },
     { chip: 'things', list: objectsView, id: 'garden-sign' },
@@ -352,15 +360,25 @@ async function seeLibrary(
 
 type OpenGame = Awaited<ReturnType<typeof openGame>>
 
-/** A long way in stages, each with a time of its own. They share one window, so they go one after the other. */
+/**
+ * A long way in stages, each with a time of its own, and what belongs together is a chapter. They share one window,
+ * so they go one after the other. A stage that takes over 10 s on a computer of usual speed is cut in two.
+ */
 export interface Tour {
-  readonly stages: readonly { readonly name: string; readonly go: (walk: Walk) => Promise<void> }[]
+  readonly stages: readonly { readonly chapter: string; readonly name: string; go(walk: Walk): Promise<void> }[]
   close(): void
 }
 
-function tourOf(size: Size | undefined, ways: Record<string, (game: OpenGame, walk: Walk) => Promise<void>>): Tour {
+type Way = (game: OpenGame, walk: Walk) => Promise<void>
+
+/** `chapters`: the stages of each by their names. */
+function tourOf(size: Size | undefined, chapters: Record<string, Record<string, Way>>): Tour {
   let game: OpenGame | null = null
-  const stages = Object.entries(ways).map(([name, way]) => ({
+  const ways = Object.entries(chapters).flatMap(([chapter, stages]) =>
+    Object.entries(stages).map(([name, way]) => ({ chapter, name, way })),
+  )
+  const stages = ways.map(({ chapter, name, way }) => ({
+    chapter,
     name,
     go: async (walk: Walk) => {
       walk.does('opens the game')
@@ -374,7 +392,7 @@ function tourOf(size: Size | undefined, ways: Record<string, (game: OpenGame, wa
 
 /** The page to draw on and nothing else. */
 export const tourOfDrawing = (see: Look, size?: Size): Tour =>
-  tourOf(size, { 'the page to draw on': (game, walk) => seeDrawing(game, openerOf(see, game, walk)) })
+  tourOf(size, { drawing: { 'the page to draw on': (game, walk) => seeDrawing(game, openerOf(see, game, walk)) } })
 
 /** Every page of the window. */
 export function tourOfPages(see: Look, size?: Size): Tour {
@@ -385,23 +403,26 @@ export function tourOfPages(see: Look, size?: Size): Tour {
       await see(place, window)
       walk.does('goes to the next page')
     }
-  const seeWorldAndGame = async (game: OpenGame, walk: Walk) => {
-    const look = lookOf(game, walk)
-    const { act } = game
-    // The example opens on its first map.
-    act('mode', 'world')
-    await look('world')
-    for (const section of GAME_SECTIONS) {
-      act('mode', 'game')
-      act('game-section', section)
-      await look(`game: ${section}`)
+  const seeSections = async (game: OpenGame, walk: Walk, sections: readonly string[]) => {
+    for (const section of sections) {
+      game.act('mode', 'game')
+      game.act('game-section', section)
+      await lookOf(game, walk)(`game: ${section}`)
     }
   }
-  const seeTheLibrary = async (game: OpenGame, walk: Walk) => {
-    game.act('mode', 'library')
-    await seeLibrary(game.parts, game.act, lookOf(game, walk), walk)
+  const seeWorldAndGame = async (game: OpenGame, walk: Walk) => {
+    // The example opens on its first map.
+    game.act('mode', 'world')
+    await lookOf(game, walk)('world')
+    await seeSections(game, walk, GAME_SECTIONS.slice(0, HALF_OF_SECTIONS))
   }
-  const seeMapGuestAndStart = async (game: OpenGame, walk: Walk) => {
+  const inLibrary =
+    (way: (parts: Parts, act: Act, see: LookAt) => Promise<void>): Way =>
+    async (game, walk) => {
+      game.act('mode', 'library')
+      await way(game.parts, game.act, libraryLook(game.parts, lookOf(game, walk), walk))
+    }
+  const seeMap = async (game: OpenGame, walk: Walk) => {
     const look = lookOf(game, walk)
     const { parts, act } = game
     act('open-scene-by-id', MAP)
@@ -418,6 +439,10 @@ export function tourOfPages(see: Look, size?: Size): Tour {
     await look('map: a person')
     act('edit-zones', '')
     await look('map: zones')
+  }
+  const seeGuestAndStart = async (game: OpenGame, walk: Walk) => {
+    const look = lookOf(game, walk)
+    const { parts } = game
     const { _guest_view: guest } = parts
     parts._router.setView('guest')
     for (const [place, stage] of GUEST_STAGES) {
@@ -433,9 +458,16 @@ export function tourOfPages(see: Look, size?: Size): Tour {
     }
   }
   return tourOf(size, {
-    'the world and the game': seeWorldAndGame,
-    'the library': seeTheLibrary,
-    'a map, a guest and the start': seeMapGuestAndStart,
+    'the world and the game': {
+      'the world and how a game begins': seeWorldAndGame,
+      'what is in a game': (game, walk) => seeSections(game, walk, GAME_SECTIONS.slice(HALF_OF_SECTIONS)),
+    },
+    'the library': {
+      'people and things in the library': inLibrary((...way) => seeLists(...way, ['characters', 'things'])),
+      'graphics in the library': inLibrary((...way) => seeLists(...way, ['graphics'])),
+      'some chosen and none yet in the library': inLibrary(seeChosenAndNone),
+    },
+    'a map, a guest and the start': { 'a map': seeMap, 'a guest and the start': seeGuestAndStart },
   })
 }
 
@@ -590,6 +622,11 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
         onOpen: () => {},
       }),
     )
+  }
+  const seeOverFriends = async (game: OpenGame, walk: Walk) => {
+    const open = openerOf(see, game, walk, closed)
+    const { window, act } = game
+    act('mode', 'world')
     // Its description is read from its files, in the language of who looks.
     recordRecentProject({ ...EXAMPLE, caption: '', sceneCount: 1 })
     await open('recent games', () => act('open-recent-projects'))
@@ -616,7 +653,7 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
       dialog.present(window)
     })
   }
-  const seeOverTheGame = async (opened: OpenGame, walk: Walk) => {
+  const seeOverThePlayers = async (opened: OpenGame, walk: Walk) => {
     const open = openerOf(see, opened, walk, closed)
     const { window, parts, act } = opened
     const game = parts._game_view
@@ -627,6 +664,12 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     await open('what can be carried', () => act('carried-things'))
     await open('only this one', () => askWhichPainted(window, 'Barrel', 3, () => {}))
     await open('language', () => game._addLanguage())
+  }
+  const seeOverTheItems = async (opened: OpenGame, walk: Walk) => {
+    const open = openerOf(see, opened, walk, closed)
+    const { window, parts, act } = opened
+    const game = parts._game_view
+    act('mode', 'game')
     await open('new item', () => game._editItem(null))
     await open('item', () => act('edit-item', 'cookie'))
     await open('clothes', () => act('edit-item', 'apron'))
@@ -652,7 +695,15 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
           why: 'This picture is in the game 915 times.',
         }),
     )
-    await seeDrawing(opened, open)
+  }
+  const seeOverTheDrawing = async (game: OpenGame, walk: Walk) => {
+    game.act('mode', 'game')
+    await seeDrawing(game, openerOf(see, game, walk, closed))
+  }
+  const seeOverTheTasks = async (game: OpenGame, walk: Walk) => {
+    const open = openerOf(see, game, walk, closed)
+    const { window, act } = game
+    act('mode', 'game')
     await open('routine', () => act('edit-routine', 'cake-needs'))
     await open('credit', () => act('edit-credit', 'harvest-pictures'))
     await open('task', () => {
@@ -684,16 +735,16 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     await open('speed of several', () => presentSpeedOfMany(window, [2, 4], () => {}))
     await open('new thing', () => act('new-thing'))
   }
-  const seeEveryNewThing = async (game: OpenGame, walk: Walk) => {
+  const seeNewThings = async (game: OpenGame, walk: Walk, templates: ReturnType<typeof offeredTemplates>) => {
     const open = openerOf(see, game, walk, closed)
     const { parts, act } = game
     act('mode', 'library')
     act('library-chip', 'things')
-    for (const template of offeredTemplates()) {
+    for (const template of templates) {
       await open(`new ${template.id}`, () => parts._library_view.objectsView.presentNewThing(template))
     }
   }
-  const seeOverGraphicsAndAMap = async (game: OpenGame, walk: Walk) => {
+  const seeOverGraphics = async (game: OpenGame, walk: Walk) => {
     const open = openerOf(see, game, walk, closed)
     const { window, parts, act } = game
     act('mode', 'library')
@@ -708,10 +759,16 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     const tiles = parts._library_view.tilesView
     tiles._selectedSpriteId = 1
     await open('shape of a tile', () => tiles._presentShapeEditor())
-
+  }
+  const openMap = async ({ parts, act }: OpenGame, walk: Walk) => {
     act('open-scene-by-id', MAP)
     walk.does('waits for the map')
-    const map = await mapIsOpen(parts)
+    return await mapIsOpen(parts)
+  }
+  const seeOverAMap = async (game: OpenGame, walk: Walk) => {
+    const open = openerOf(see, game, walk, closed)
+    const { window, parts, act } = game
+    const map = await openMap(game, walk)
     const hut = hutOf({ columns: 3, rows: 3, door: 1 })
     const place = await keepPiece(parts._projectStore, { tiles: tilesIn(hut, 16), columns: 3, above: 1 })
     await open('pull it larger', () => {
@@ -721,6 +778,11 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     await open('mood of a map', () => act('map-mood', ''))
     await open('ground of a map', () => act('map-ground'))
     await open('zone', () => parts._scene_editor_view._openZoneSettings(map.zones[0].id))
+  }
+  const seeOverItsActions = async (game: OpenGame, walk: Walk) => {
+    const open = openerOf(see, game, walk, closed)
+    const { window, act } = game
+    await openMap(game, walk)
     await open('door', () =>
       presentDoorTargetDialog(
         window,
@@ -745,11 +807,25 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     // The last ones still slide away, and are held until then.
     await until(() => !hasDialog(window))
   }
+  const templates = offeredTemplates()
+  const half = Math.ceil(templates.length / 2)
   return tourOf(size, {
-    'the world': seeOverTheWorld,
-    'the game': seeOverTheGame,
-    'people and things': seeOverPeopleAndThings,
-    'every new thing': seeEveryNewThing,
-    'graphics and a map': seeOverGraphicsAndAMap,
+    'the world': { 'the world': seeOverTheWorld, 'friends and the app': seeOverFriends },
+    'the game': {
+      'who plays': seeOverThePlayers,
+      'items and texts': seeOverTheItems,
+      'the page to draw on': seeOverTheDrawing,
+      tasks: seeOverTheTasks,
+    },
+    'people and things': { 'people and things': seeOverPeopleAndThings },
+    'every new thing': {
+      'the first new things': (game, walk) => seeNewThings(game, walk, templates.slice(0, half)),
+      'the other new things': (game, walk) => seeNewThings(game, walk, templates.slice(half)),
+    },
+    'graphics and a map': {
+      graphics: seeOverGraphics,
+      'a map': seeOverAMap,
+      'doors and actions': seeOverItsActions,
+    },
   })
 }

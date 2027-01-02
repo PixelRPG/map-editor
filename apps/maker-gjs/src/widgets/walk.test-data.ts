@@ -1,7 +1,7 @@
 /**
  * How long one stage of a walk through every page or every dialog may take. One
  * computer of CI takes twice as long as another: this is for a walk that is
- * stuck, not for a slow one. One that is slow there takes 15 s: cut it in two.
+ * stuck, not for a slow one. One that takes 10 s on a usual one: cut it in two.
  */
 export const STAGE_LIMIT = 30_000
 /** For all stages of a walk together. */

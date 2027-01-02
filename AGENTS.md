@@ -127,7 +127,7 @@ refs: https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/css-variables
   - `check:run-questions` (nobody names `RuntimeModeComponent` or `EditorModeComponent`: ask `isWorldAlive`, `isPlayedHere` or `areToolsHere` from `services/runtime-mode.ts`, whichever you mean)
   - `check:large-files` (the few source files over 2000 lines only shrink, and no other grows so long: take something out into a module of its own first, then lower the limit)
   - `check:installed` (needs a built maker: files beside the program in `dist/app/`, reasons for permissions)
-  - `check:part-times` (a part of the display tests that would take over 165 s on a runner of usual speed is red, whatever this one's speed, with the lines `test-times.json` lacks: paste them in)
+  - `check:part-times` (a part of the display tests that would take over 165 s on a runner of usual speed is red, whatever this one's speed, with the lines `test-times.json` lacks: paste them in; a test that takes over 12 of its 30 s there is named in a warning: cut it in two)
   - `check:break-it` (`break-it.mjs` calls only a red test "noticed", and refuses a list that is wrong)
   - `check:test-home` (runs one spec in each package: no test may write into the real folders of a person)
 - `node scripts/break-it.mjs <list.json>` — does a spec hold the rule it was written for? Takes out one rule after the other, each in a copy of the checkout and never in it, and says which spec noticed and which change nobody did; the list (file, from, to, specs) is yours and is not committed. Instead of breaking a file by hand and putting it back

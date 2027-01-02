@@ -12,6 +12,10 @@ const SECONDS_A_SPEC_MAY_TAKE = 80
 const WITH_A_LIMIT_OF_THEIR_OWN = [
   ...['draw-picture', 'large-text-de', 'large-text-en', 'phone-on-its-side-de', 'phone-on-its-side-en'],
 ].map((name) => `/${name}.probe.spec.ts`)
+/** And for a test, which has 30 s: runners that took twice as long as usual have been seen. */
+const SECONDS_A_TEST_MAY_TAKE = 12
+/** In the text of a spec: a limit of its own, of 40 s or more. */
+const OWN_LIMIT = /\b([4-9]\d|\d{3})_000\b/
 /** Less than this over what was kept is no reason for a part that is too long. */
 const WORTH_SAYING = 3
 
@@ -67,6 +71,20 @@ export function longSpecs(parts, kept) {
       ({ path, seconds }) =>
         seconds > SECONDS_A_SPEC_MAY_TAKE && !WITH_A_LIMIT_OF_THEIR_OWN.some((end) => path.endsWith(end)),
     )
+}
+
+/**
+ * The `tests` that would run into the usual limit on a slow runner, the longest first, with their seconds on a usual one.
+ *
+ * @param {{ name: string, path: string, ms: number }[]} tests
+ * @param {number | null} pace from `paceOf`
+ * @param {(path: string) => string} textOf a spec, which says whether its tests may take longer
+ */
+export function slowTests(tests, pace, textOf) {
+  return tests
+    .map(({ name, path, ms }) => ({ name, path, seconds: Math.round(ms / 1000 / (pace ?? 1)) }))
+    .filter(({ path, seconds }) => seconds > SECONDS_A_TEST_MAY_TAKE && !OWN_LIMIT.test(textOf(path)))
+    .sort((a, b) => b.seconds - a.seconds)
 }
 
 /** What a person reads of one of them. */
