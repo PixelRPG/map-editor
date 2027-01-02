@@ -47,8 +47,8 @@ const folders = {
   temp: GLib.get_tmp_dir(),
   documents: GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) ?? GLib.get_home_dir(),
 }
-const ofTheApp = [folders.data + '/pixelrpg', folders.data + '/pixelrpg-maker', folders.state + '/pixelrpg-maker',
-  folders.cache + '/pixelrpg-maker', folders.documents]
+const ofTheApp = [folders.data + '/pixelrpg', folders.data + '/pixelrpg-maker', folders.data + '/Trash',
+  folders.state + '/pixelrpg-maker', folders.cache + '/pixelrpg-maker', folders.documents]
 export default async () => {
   await describe('home', async () => {
     await it('finds nothing that the app kept in the spec before', async () => {
