@@ -118,6 +118,7 @@ export default async () => {
         'Bello bellt hinter dem Gartenzaun',
         'No sound',
         'No sound',
+        'No sound',
       ])
       expect(page.width() <= 360).toBe(true)
       expect(page.carrying(false)).toStrictEqual([])

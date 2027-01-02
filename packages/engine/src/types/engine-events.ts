@@ -1,6 +1,7 @@
 import type { SceneChoice } from '../components/action-run.component.ts'
 import type { BodyName } from './body-name.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
+import type { WaterEnd } from '../services/into-water.ts'
 import type { FriendsWork } from '../services/friends-work.ts'
 import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
 import type { PixelRect, SideChange } from '../services/map-bounds.ts'
@@ -112,6 +113,7 @@ export enum EngineEvent {
   ITEM_MISSING = 'item-missing',
   THING_REMOVED = 'thing-removed',
   THING_THROWN = 'thing-thrown',
+  THING_SPLASHED = 'thing-splashed',
   THING_HIT = 'thing-hit',
   THING_BROKE = 'thing-broke',
   GOLD_CHANGE_REQUESTED = 'gold-change-requested',
@@ -634,9 +636,18 @@ export interface EngineEventMap {
   [EngineEvent.THING_REMOVED]: { placementId: string }
   /**
    * A player threw a thing over `steps` tiles. It is on the tile where it lands already (`CarrySystem`).
-   * `aim`: it flies at an enemy there and not to its own tile.
+   * `aim`: it flies at an enemy there and not to its own tile. `into`: it is water there, and that
+   * becomes of the thing.
    */
-  [EngineEvent.THING_THROWN]: { playerId: string; placementId: string; steps: number; aim?: TileCoord }
+  [EngineEvent.THING_THROWN]: {
+    playerId: string
+    placementId: string
+    steps: number
+    aim?: TileCoord
+    into?: WaterEnd
+  }
+  /** A thrown thing fell into water there, as this device shows it. Each says it for itself (`CarriedLookSystem`). */
+  [EngineEvent.THING_SPLASHED]: { placementId: string; tileX: number; tileY: number }
   /** What `playerId` threw met `target` in the air. It comes down now, and `ThrownHitSystem` says what they feel. */
   [EngineEvent.THING_HIT]: { playerId: string; placementId: string; target: BodyName; hit: 'heart' | 'stars' }
   /** A thrown thing went to pieces where it landed. Its body is on its way out (`services/breaking.ts`). */

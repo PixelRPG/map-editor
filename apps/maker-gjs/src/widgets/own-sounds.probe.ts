@@ -238,13 +238,14 @@ export function openSounds() {
       ),
     /** The rows for carrying in a game that has it, and in one that has not. */
     carrying: (isOn: boolean) => {
-      const more = { lift: '', throw: 'bark', break: '', stars: '' }
+      const more = { lift: '', throw: 'bark', break: '', splash: '', stars: '' }
       page.setData({ ...MODEL, roles: isOn ? { ...MODEL.roles, ...more } : MODEL.roles })
       settle()
       return [
         'When something is lifted',
         'When something is thrown',
         'When something breaks',
+        'When something falls into the water',
         'When an enemy sees stars',
       ].flatMap((title) => rows(Adw.ActionRow, title).map((row) => (row as Adw.ActionRow).get_subtitle()))
     },

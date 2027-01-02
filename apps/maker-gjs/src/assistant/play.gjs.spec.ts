@@ -136,6 +136,19 @@ export default async () => {
       )
 
       await it(
+        'says that a thing sinks when it is thrown into the pond',
+        async () => {
+          const pumpkin = { map: 'garden', at: [21, 9], do: ['take Ripe pumpkin'] }
+          const text = await play({
+            ...pumpkin,
+            do: [...pumpkin.do, 'walk 25,13', 'walk 25,14', 'press use', 'wait 1'],
+          })
+          expect(text).toContain('\n  Ripe pumpkin sinks\n')
+        },
+        PATIENT,
+      )
+
+      await it(
         'takes an answer by its name before its place in the list',
         async () => {
           const numbers = harvestCopy()

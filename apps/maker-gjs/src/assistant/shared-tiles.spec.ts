@@ -16,7 +16,7 @@ const told = (things: ThingThere[], away: string[], map = 'village') =>
   sharedTileLines(
     {
       ...{ map, area: { x: 0, y: 0, columns: 30, rows: 10 } },
-      away: away.map((name) => ({ id: `p-${name}`, name, x: 0, y: 5 })),
+      away: away.map((name) => ({ id: `p-${name}`, name, x: 0, y: 5, how: null })),
     },
     things,
   )

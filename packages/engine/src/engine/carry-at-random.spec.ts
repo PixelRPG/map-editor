@@ -20,7 +20,7 @@ import {
 } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { EngineEvent } from '../types/index.ts'
-import { isBroken } from '../services/breaking.ts'
+import { howAway } from '../services/away-things.ts'
 import { tilePropertiesAt } from '../services/tile-surface.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { carryField, note, pot, stone } from './carry-rig.ts'
@@ -62,6 +62,8 @@ const STONES = [
 ]
 const POTS = at('b').map((_, i) => `pot-${i}`)
 const NOTES = at('r').map((_, i) => `note-${i}`)
+/** Where one stands at the water, and looks to the right. */
+const SHORE = PLAN.flatMap((row, y): Tile[] => (row[row.indexOf('~') - 1] === '.' ? [[row.indexOf('~') - 1, y]] : []))
 const isPot = (id: string) => id.startsWith('pot-')
 const HOME = new Map(STONES.map(({ id, at: tile }) => [id, tile]))
 const TOWARD = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const
@@ -166,7 +168,7 @@ function potsOf(game: Game) {
   const bags = Object.values(store?.players ?? {}).map(({ bag }) => bag.apple ?? 0)
   return {
     removed: (store?.world.removedThings ?? []).filter(isPot),
-    broken: POTS.filter((id) => isBroken(game.scene(), id)),
+    broken: POTS.filter((id) => howAway(game.scene(), id) === 'broke'),
     apples: bags.reduce((sum, count) => sum + count, 0),
   }
 }
@@ -180,9 +182,19 @@ function faultsOf(game: Game, isNewVisit: boolean): string[] {
   const taken = new Set<string>()
   const back = new Map<string, string>()
   const { removed, broken, apples } = potsOf(game)
+  const sunk = [...HOME.keys()].filter((id) => howAway(game.scene(), id) === 'sank')
   if (apples !== removed.length) faults.push(`${apples} apples out of ${removed.length} pots`)
   if (isNewVisit && broken.length > 0) faults.push(`${broken} is in pieces from the start`)
+  if (isNewVisit && sunk.length > 0) faults.push(`${sunk} is under water from the start`)
   for (const [id, home] of HOME) {
+    if (sunk.includes(id)) {
+      if (NOTES.includes(id)) faults.push(`${id} went under, and somebody may have to read it`)
+      if (game.thing(id) || game.thing(`drop:${id}`)) faults.push(`${id} is there though it went under`)
+      const again = (game.recorded(id) ?? home).join()
+      if (back.has(again)) faults.push(`${id} and ${back.get(again)} come back to ${again}`)
+      back.set(again, id)
+      continue
+    }
     if (removed.includes(id) || broken.includes(id)) {
       const inside = game.tileOfThing(`drop:${id}`)
       if (game.thing(id)) faults.push(`${id} is there though it broke`)
@@ -231,10 +243,25 @@ async function play(seed: number, name: Case) {
   const others: readonly string[] = CASES[name]
   const game = await begin(others)
   const log: string[] = []
-  const count = { lifts: 0, pulls: 0, throws: 0, hits: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
+  const count = {
+    lifts: 0,
+    pulls: 0,
+    throws: 0,
+    hits: 0,
+    breaks: 0,
+    sinks: 0,
+    drifts: 0,
+    finds: 0,
+    putDowns: 0,
+    doors: 0,
+    loads: 0,
+  }
   game.engine.events.on(EngineEvent.THING_THROWN, () => count.throws++)
   game.engine.events.on(EngineEvent.THING_HIT, () => count.hits++)
   game.engine.events.on(EngineEvent.THING_BROKE, () => count.breaks++)
+  game.engine.events.on(EngineEvent.THING_SPLASHED, ({ placementId }) =>
+    NOTES.includes(placementId) ? count.drifts++ : count.sinks++,
+  )
   game.engine.events.on(EngineEvent.THING_REMOVED, () => count.finds++)
   let kept: SaveFile | null = null
   const seated = () => game.engine.seats.map(({ playerId }) => playerId)
@@ -281,6 +308,14 @@ async function play(seed: number, name: Case) {
       const [x, y] = [(wolf?.[0] ?? 0) - TOWARD[side][0] * away, (wolf?.[1] ?? 0) - TOWARD[side][1] * away]
       if (!game.carried(playerId) || !wolf || isSomebodyOn(x, y) || !AIMS_FROM.has(`${x},${y}`)) return
       game.stand(playerId, [x, y], side)
+      return deeds.use(playerId)
+    },
+    // They throw what they have into the water.
+    drown: (playerId) => {
+      if (!game.carried(playerId)) return below(2) === 0 ? deeds.pull(playerId) : deeds.fetch(playerId)
+      const [x, y] = one(SHORE)
+      if (isSomebodyOn(x, y)) return
+      game.stand(playerId, [x, y], 'right')
       return deeds.use(playerId)
     },
     // They go and take what was in it.
@@ -337,6 +372,8 @@ async function play(seed: number, name: Case) {
     'use',
     'aim',
     'aim',
+    'drown',
+    'drown',
     'both',
     'strike',
     'strike',
@@ -394,7 +431,19 @@ export default async () => {
     }
     const asked = process.env.PIXELRPG_AT_RANDOM ?? ''
     for (const name of casesOf(asked)) {
-      const sum = { lifts: 0, pulls: 0, throws: 0, hits: 0, breaks: 0, finds: 0, putDowns: 0, doors: 0, loads: 0 }
+      const sum = {
+        lifts: 0,
+        pulls: 0,
+        throws: 0,
+        hits: 0,
+        breaks: 0,
+        sinks: 0,
+        drifts: 0,
+        finds: 0,
+        putDowns: 0,
+        doors: 0,
+        loads: 0,
+      }
       const deeds = Object.keys(sum) as (keyof typeof sum)[]
       const playAndCount = async (seed: number) => {
         const { faults, log, count } = await play(seed, name)

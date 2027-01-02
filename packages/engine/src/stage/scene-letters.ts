@@ -1,5 +1,6 @@
 import { Actor, type Entity } from 'excalibur'
 
+import type { AwayThing } from '../components/away-things.component.ts'
 import { CarriesComponent } from '../components/carries.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { DroppedThingComponent } from '../components/dropped-thing.component.ts'
@@ -14,6 +15,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { isLiftable, isReadAndLifted } from '../services/action-word.ts'
 import { actorFootOffset, actorTile } from '../services/actor-tile.ts'
+import { howAway } from '../services/away-things.ts'
 import { whose } from '../services/hero-arrival.ts'
 import { heroesIn, sitsOut } from '../services/heroes.ts'
 import { mapLeft, mapTop } from '../services/map-bounds.ts'
@@ -53,6 +55,12 @@ export interface PlaceThing {
   readonly hearts: PlaceHero['hearts']
 }
 
+/** What is not there at this moment of the story, or since it was thrown. */
+export interface AwayPlaceThing extends Pick<PlaceThing, 'id' | 'name' | 'x' | 'y'> {
+  /** What became of it when it was thrown; `null` = nothing of that kind. */
+  readonly how: AwayThing['how'] | null
+}
+
 export interface PlaceHero {
   readonly playerId: string
   readonly letter: string
@@ -87,7 +95,7 @@ export interface PlaceLetters {
   /** What somebody left on the floor where they walked, by the name of its picture. No tile is taken by it. */
   readonly traces: readonly { readonly name: string | null; readonly x: number; readonly y: number }[]
   /** What was put there and is not there at this moment of the story. */
-  readonly away: readonly Pick<PlaceThing, 'id' | 'name' | 'x' | 'y'>[]
+  readonly away: readonly AwayPlaceThing[]
   /** Ground of the whole map nobody gets to on foot now, the largest first. */
   readonly outOfReach: readonly OpenPatch[]
 }
@@ -127,7 +135,9 @@ export function lettersOf(scene: MapScene, project: GameProjectData, area?: Tile
     painted: paintedIn(mapResource, shown),
     things,
     traces: tracesOn(scene).filter(isShown),
-    away: placed.away.filter((thing) => isShown(thing) && !heroes.some(({ carries }) => carries?.id === thing.id)),
+    away: placed.away
+      .filter((thing) => isShown(thing) && !heroes.some(({ carries }) => carries?.id === thing.id))
+      .map(({ id, name, x, y }) => ({ id, name, x, y, how: howAway(scene, id) })),
     outOfReach: reach.left,
   }
 }

@@ -31,6 +31,14 @@ const SPECS: readonly BuiltinSoundSpec[] = [
   { id: 'bump', en: 'Bump', de: 'Anstoßen', kind: 'sfx', file: 'bump.ogg', url: KENNEY_IMPACT },
   { id: 'hurt', en: 'Hurt', de: 'Treffer', kind: 'sfx', file: 'hurt.ogg', url: KENNEY_IMPACT },
   {
+    id: 'splash',
+    en: 'Splash',
+    de: 'Platsch',
+    kind: 'sfx',
+    file: 'splash.ogg',
+    url: 'https://opengameart.org/content/object-dropping-into-water-0',
+  },
+  {
     id: 'forest-ambience',
     en: 'Forest ambience',
     de: 'Waldgeräusche',
