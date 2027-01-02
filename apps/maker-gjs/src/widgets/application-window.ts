@@ -49,16 +49,13 @@ import { fillPlaceholders } from '@pixelrpg/gjs/placeholders'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
 import { installBackActions } from '../actions/back-actions.ts'
-import { installCastActions } from '../actions/cast-actions.ts'
 import { installConnectionActions } from '../actions/connection-actions.ts'
 import { installEditingActions } from '../actions/editing-actions.ts'
 import { installInspectorActions } from '../actions/inspector-actions.ts'
 import { installSidePanelActions } from '../actions/map-actions.ts'
-import { installObjectActions } from '../actions/object-actions.ts'
 import { installProjectActions } from '../actions/project-actions.ts'
 import { installSessionActions } from '../actions/session-actions.ts'
 import { booleanState, type StatefulWindowActions, stringState } from '../actions/stateful-actions.ts'
-import { installTileActions } from '../actions/tile-actions.ts'
 import { installViewActions } from '../actions/view-actions.ts'
 import { presentShortcutsDialog } from './shortcuts-dialog.ts'
 import { AssistantStateService } from '../services/assistant-state.service.ts'
@@ -90,15 +87,12 @@ import type { CoachMarksService } from '../services/coach-marks.service.ts'
 import type { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
-import { copiedName, copyEntity } from '../services/entity-copy.ts'
 import { EngineController } from '../services/engine-controller.ts'
 import { stepWithDeletion } from '../services/entity-deletion.ts'
 import { backWords, deletedWords } from './deleted-words.ts'
 import { GameController } from '../services/game-controller.ts'
-import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
 import type { ListMemory } from '../services/list-order.ts'
 import { storedListMemory } from '../services/list-order-store.ts'
-import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
 import {
@@ -117,6 +111,7 @@ import { MapBehind } from '../services/map-behind.ts'
 import { MapLists } from '../services/map-lists.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
 import { MapSettings } from '../services/map-settings.ts'
+import { LibraryVerbs } from '../services/library-verbs.ts'
 import { MapVerbs } from '../services/map-verbs.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { PlacesOfPeople } from '../services/places-of-people.ts'
@@ -124,7 +119,6 @@ import { GameMemory } from '../services/game-memory.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
 import { ProjectStore } from '../services/project-store.ts'
-import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { MapPlaces } from '../services/map-places.ts'
 import { turnMoodsOn } from '../services/mood-edit.ts'
@@ -149,7 +143,6 @@ import { StoreNotices } from '../services/store-notices.ts'
 import { PlayingAlong } from '../services/playing-along.ts'
 import { StayAwake } from '../services/stay-awake.ts'
 import { TilesController } from '../services/tiles-controller.ts'
-import type { ViewName } from '../services/view-mode-map.ts'
 import { UndoLife, type UndoOffer } from '../services/undo-toasts.ts'
 import { WindowToasts } from './window-toasts.ts'
 import { BridgeNotice } from '../services/bridge-notice.ts'
@@ -184,7 +177,6 @@ import { keepKeyboardPlace } from './keyboard-place.ts'
 import { keepTypingPlace } from './typing-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { presentMapDidNotOpen } from './world/map-dialogs.ts'
-import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { playSamples } from '../services/own-voice.ts'
 import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
 import { SoundMaker } from '../services/sound-maker.ts'
@@ -343,9 +335,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     add: (kind, fileName, bytes, own) => this._projectStore.addSound(kind, fileName, bytes, own),
     report: (problem, fileName) => void this._toasts.showNotice(this._soundFileText(problem, fileName)),
   })
-  /** While the app and not a person picks the page of the Library. */
-  private _isLibraryOpening = false
-
   private get _loadedProject(): LoadedProject | null {
     return this._projectStore.project
   }
@@ -565,7 +554,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     act: (name, target) => this.activateAction('win', name, target),
     choose: (placementId) => this._selectPlacement(placementId),
     takeArrow: () => this._actions?.tool.change_state(GLib.Variant.new_string('select')),
-    showLibrary: (chip) => this._showLibrary(chip),
+    showLibrary: (chip) => this._libraryVerbs.show(chip),
   })
   private readonly _mapLists: MapLists = new MapLists({
     store: this._projectStore,
@@ -626,6 +615,23 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     mayChangeMaps: () => this._ownRun.building.mayOpenAnother(),
     visitors: (mapId) => this._placesOfPeople.namesOnMap(mapId),
     reportDeleted: (name, offer) => this.reports.reportDeleted(name, offer),
+  })
+  private readonly _libraryVerbs: LibraryVerbs = new LibraryVerbs({
+    window: this,
+    store: this._projectStore,
+    scenes: this._scenes,
+    router: this._router,
+    toasts: this._toasts,
+    libraryView: () => this._library_view,
+    mapView: () => this._scene_editor_view,
+    people: () => this._castCtl,
+    things: () => this._objectsCtl,
+    pictures: () => this._mapPictures,
+    isFullView: () => this._fullView,
+    turnFullViewOn: () => this._revealFullView(),
+    placeThing: (id) => this._hand.placeThing(id),
+    mapForNewThing: () => this._mapForNewThing(),
+    act: (name, target) => this.activateAction('win', name, target),
   })
   private readonly _mapSettings: MapSettings = new MapSettings({
     window: this,
@@ -944,7 +950,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._projectStore.setProject(project)
       this._session.gameChanged()
       // Now, and not only on the way in: the page shown until then would be filled first.
-      this._openLibraryPage()
+      this._libraryVerbs.openPage()
       this._atlas_view.refreshSelectedMusic()
     },
     adoptProject: (project) => {
@@ -1642,15 +1648,14 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         this._actions.mode.set_state(GLib.Variant.new_string(page))
       }
       if (page === 'game') this._gameCtl?.refresh()
-      if (page === 'library') this._openLibraryPage()
+      if (page === 'library') this._libraryVerbs.openPage()
       this._broadcastPlace()
     })
     // The Library's own chip clicks flow back into `win.library-chip`, so
     // an external driver reading the action state sees what is on screen.
     this.signals.connect(this._library_view, 'notify::chip', () => {
       this._actions?.libraryChip.set_state(GLib.Variant.new_string(this._library_view.chip))
-      const path = this._loadedProject?.projectPath
-      if (path && !this._isLibraryOpening) saveLibraryPage(path, this._library_view.chip)
+      this._libraryVerbs.pageTurned()
       this._toasts.pageMoved()
     })
     // Same for the Game page's section list.
@@ -2016,8 +2021,8 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     const { mode, libraryChip, gameSection } = installViewActions(group, {
       hasProject,
       setView: (view) => this._router.setView(view),
-      prepareView: (view) => this._prepareView(view),
-      setLibraryChip: (chip) => this._landOnChip(chip),
+      prepareView: (view) => this._libraryVerbs.prepare(view),
+      setLibraryChip: (chip) => this._libraryVerbs.landOn(chip),
       setGameSection: (section) => this._game_view.openSection(section),
       selectedSceneId: () => this._scenes.selectedAtlasSceneId,
       openScene: (sceneId) => this._worldAndMap.openFromWorld(sceneId),
@@ -2198,60 +2203,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       },
     })
 
-    const library = this._library_view
-    installCastActions(group, {
-      hasProject,
-      showToast,
-      showCharacters: () => this._showLibrary('characters'),
-      presentNewCharacter: () => library.castView.presentNewCharacterDialog(),
-      focusCharacter: (id) => library.castView.focusCharacter(id),
-      focusCharacterBySheet: (sheetId) => library.castView.focusCharacterBySheet(sheetId),
-      presentNewAnimation: (sheetId) => library.castView.presentNewAnimationForSheet(sheetId),
-      placeOnMap: (defId) => this._hand.placeThing(defId),
-      showAnimationMenu: (animId) => library.castView.popupAnimationMenu(animId),
-      deleteCharacter: (id) => library.castView.deleteCharacter(id),
-      copyCharacter: (id) => this._presentCopy('cast', id || library.castView.activeItemId),
-    })
-
-    installTileActions(group, {
-      hasProject,
-      showToast,
-      showGraphics: () => this._showLibrary('graphics'),
-      presentAppearanceImport: () => library.tilesView.presentAppearanceImportDialog(),
-      presentTilesetImport: () => {
-        if (this._router.currentView === 'map') this._mapPictures.import()
-        else library.tilesView.presentTilesetImportDialog()
-      },
-      drawTiles: () => this._mapPictures.draw(),
-      pullLarger: () => void this._mapPictures.pullLarger(),
-      presentMoreTiles: () => this._presentMoreTiles(),
-      paintWithSheet: (spriteSetId) => void this._mapPictures.paintWith(spriteSetId),
-      presentAddGraphics: () => library.tilesView.presentAddGraphicsDialog(),
-      focusTileset: (id) => library.tilesView.focusTileset(id),
-      focusAppearance: (id) => library.tilesView.focusAppearance(id),
-      selectTileset: (spriteSetId) => this._selectTileset(spriteSetId),
-      addStarterPack: (packId) => void this._addStarterPack(packId),
-      editTerrains: (target) => library.tilesView.editTerrains(target),
-    })
-
-    installObjectActions(group, {
-      hasProject,
-      showToast,
-      showThings: () => this._showLibrary('things'),
-      presentNewThing: () => {
-        this._prepareView('library')
-        library.objectsView.presentNewThing(undefined, () => {
-          if (this._mapForNewThing() === null) this._showLibrary('things')
-        })
-      },
-      createFromTemplate: (templateId) => this._objectsCtl?.createFromTemplate(templateId),
-      focusObject: (id) => library.objectsView.focusObject(id),
-      toggleCastMember: (id) => this._objectsCtl?.toggleCastMember(id),
-      deleteThing: (id) => library.objectsView.deleteThing(id),
-      copyThing: (id) => this._presentCopy('things', id || library.objectsView.activeItemId),
-      placeOnMap: (defId) => this._hand.placeThing(defId),
-    })
-
+    this._libraryVerbs.install(group)
     this._mapVerbs.install(group)
     this._mapSettings.install(group)
     this._carried.install(group)
@@ -2336,27 +2288,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._toasts.about(Matter.EmptyMap, () => this._toasts.showNotice(words, undefined, undefined, 0))
   }
 
-  /** `win.copy-character` / `win.copy-thing`: ask for the name of the second one, and show it. */
-  private _presentCopy(kind: 'cast' | 'things', id: string): void {
-    const store = this._projectStore
-    const original = store.findEntity(id)
-    if (!original) return
-    void promptRename(this, {
-      heading: kind === 'cast' ? _('Copy character') : _('Copy thing'),
-      current: copiedName(store, id, _('Copy of %s')),
-      confirmLabel: _('Copy'),
-    }).then((name) => {
-      const made = name && copyEntity(store, id, name)
-      if (!made) return
-      if (kind === 'cast') void this._castCtl?.refresh().then(() => this._library_view.castView.focusCharacter(made.id))
-      else this._library_view.objectsView.focusObject(made.id)
-      this._toasts.showUndoToast(
-        _('Copied “%s”').replace('%s', () => original.name),
-        made.offer,
-      )
-    })
-  }
-
   private readonly _deletedPages = new DeletedPages(this, this._projectStore, {
     showDeleted: (pages) => {
       const { castView, objectsView, tilesView } = this._library_view
@@ -2423,127 +2354,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._actions?.playAsSeveral.set_enabled(severalCanPlay(players))
     for (const view of [this._atlas_view, this._library_view, this._game_view, this._scene_editor_view]) {
       view.setPlayers(players)
-    }
-  }
-
-  /** Re-hydrate the lenses behind `view` before the router shows it. */
-  private _prepareView(view: ViewName): void {
-    if (view !== 'library') return
-    void this._castCtl?.refresh()
-    this._objectsCtl?.refresh()
-  }
-
-  /**
-   * The deep links' landing: `win.mode('library')` plus the chip. Goes
-   * through the router (rail highlight, engine teardown) exactly like a
-   * rail click, then picks the page.
-   */
-  private _showLibrary(chip: LibraryChip): void {
-    this._prepareView('library')
-    this._router.setView('library')
-    this._landOnChip(chip)
-  }
-
-  /** Show the page the Library opens on. It counts as used once somebody picks a page. */
-  private _openLibraryPage(): void {
-    const project = this._loadedProject
-    const data = project?.resource.data
-    if (!project || !data) return
-    const last = loadLibraryPage(project.projectPath)
-    this._isLibraryOpening = true
-    this._library_view.chip = openingChip(last, data.entityLibrary ?? [], data.playerActorId, this._fullView)
-    this._isLibraryOpening = false
-  }
-
-  /**
-   * The one way onto a Library chip from outside the header: the
-   * `win.library-chip` action and every deep link. A chip the current
-   * tier does not show (Graphics in Simple view) counts as a wall hit —
-   * the link flips to Full view first, with the same toast-and-Undo as
-   * the other reveals, and then lands. Dropping the link instead would
-   * be a deep link that silently does nothing, which is the worse of
-   * the two: `win.open-appearance` from tooling, `win.new-spriteset`
-   * from the MCP bridge and `set_view library graphics` all arrive
-   * here without a person who could read a refusal.
-   */
-  private _landOnChip(chip: LibraryChip): void {
-    if (!isChipInTier(chip, this._fullView)) this._revealFullView()
-    this._library_view.chip = chip
-  }
-
-  /**
-   * `win.select-tileset(s)` — paint from another of the active scene's
-   * tilesets, as picked by a Brush-page chip. The window hands over the
-   * sheets of the map because they hang off the project, which the scene
-   * view deliberately does not hold.
-   */
-  private _selectTileset(spriteSetId: string): void {
-    const project = this._loadedProject
-    const sceneId = this._scenes.currentSceneId
-    if (!project || !sceneId) return
-    const references = project.resource.maps.get(sceneId)?.mapData?.spriteSets
-    void this._scene_editor_view.loadTileset(project, spriteSetId, references)
-  }
-
-  /** `win.add-tiles` — what else the open map could be painted with. */
-  private _presentMoreTiles(): void {
-    const project = this._loadedProject
-    const mapId = this._scenes.currentSceneId
-    if (!project || !mapId) return
-    void presentMoreTilesDialog(this, project, mapId, this._projectStore.mapSheets.of(mapId), {
-      sheet: (id) => this.activateAction('win', 'add-tileset', id),
-      takeOff: (id) => this._takeSheetOffMap(mapId, id),
-      onMap: () => this._projectStore.mapSheets.of(mapId),
-      showTiles: (id) => this._scene_editor_view.showTilesOf(id),
-      pack: (id) => this.activateAction('win', 'add-starter-pack', id),
-      import: () => this._mapPictures.import(),
-      draw: () => this._mapPictures.draw(),
-    })
-  }
-
-  /** Answers whether it is off now. */
-  private _takeSheetOffMap(mapId: string, spriteSetId: string): boolean {
-    const name = this._projectStore.mapSheets.of(mapId).find(({ id }) => id === spriteSetId)?.name
-    const offer = this._projectStore.mapSheets.takeOff(mapId, spriteSetId)
-    // Translators: %s is the name of a sheet of tiles that was just taken off the open map.
-    if (offer)
-      this._toasts.showUndoToast(
-        _('“%s” is off this map').replace('%s', () => name ?? spriteSetId),
-        offer,
-      )
-    return offer !== null || !this._projectStore.mapSheets.has(mapId, spriteSetId)
-  }
-
-  /**
-   * `win.add-starter-pack(id)` — put a starter pack on the open scene's
-   * map and paint with it. The store does the copy, the credit and the
-   * map reference (each idempotent); this shows the spinner and re-points
-   * the Brush page afterwards.
-   */
-  private async _addStarterPack(packId: string): Promise<void> {
-    const project = this._loadedProject
-    const sceneId = this._scenes.currentSceneId
-    const entry = loadStarterPacks().find((e) => e.pack.id === packId)
-    if (!project || !entry) return
-    // No open map (the Graphics empty state), or nothing to paint with: the
-    // pack joins the project only, and the Graphics view lights it up.
-    if (!sceneId || entry.pack.figure) {
-      this._library_view.tilesView.setStarterPackBusy(packId)
-      try {
-        const added = await this._projectStore.comingSheets.addPack(entry.pack, entry.descriptorPath, null)
-        if (added && entry.pack.figure) this._library_view.tilesView.focusAppearance(added.spriteSetId)
-        else if (added) this._library_view.tilesView.focusTileset(added.spriteSetId)
-      } finally {
-        this._library_view.tilesView.setStarterPackBusy(null)
-      }
-      return
-    }
-    this._scene_editor_view.setStarterPackBusy(packId)
-    try {
-      const added = await this._projectStore.comingSheets.addPack(entry.pack, entry.descriptorPath, sceneId)
-      if (added) await this._scene_editor_view.showAddedTileset(project, sceneId, added.spriteSetId)
-    } finally {
-      this._scene_editor_view.setStarterPackBusy(null)
     }
   }
 
@@ -2697,7 +2507,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         }
       })
     } else if (view === 'library') {
-      this._showLibrary(chip)
+      this._libraryVerbs.show(chip)
       if (id && chip !== 'graphics') this.ways.toEntity(id)
     } else if (view === 'game') {
       this._router.setView('game')
