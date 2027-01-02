@@ -10,7 +10,7 @@ import { describe, expect, it } from '@gjsify/unit'
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
 /** What an Undo in a message would write over, and the message with it. */
-const SOMETHING_CHANGED = ['worldAndMap.projectChanged', 'toasts.somethingChanged', 'brought.refresh']
+const SOMETHING_CHANGED = ['worldAndMap.projectChanged', 'toasts.somethingChanged', 'systems.refresh']
 
 export default async () => {
   await describe('what the window does when the game changed', async () => {
@@ -27,7 +27,7 @@ export default async () => {
         'firstSteps.open',
         'library_view.setHiddenContent',
         'toasts.gameChanged',
-        'brought.clear',
+        'systems.clear',
         'missingPictures.projectOpened',
         'window.sayWhatDidNotOpen',
         'newThings.gateKey.forget',

@@ -7,7 +7,7 @@ import { openWindow } from './application-window.probe.ts'
 const DONE = {
   window: ['_emptyHand', '_refreshFirstSteps', '_sayWhatDidNotOpen', '_showPlayers'],
   _toasts: ['gameChanged', 'somethingChanged'],
-  _brought: ['clear', 'refresh'],
+  _systems: ['clear', 'refresh'],
   _worldAndMap: ['projectChanged'],
   _missingPictures: ['projectOpened'],
   'newThings.gateKey': ['forget'],

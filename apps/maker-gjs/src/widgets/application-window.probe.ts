@@ -150,7 +150,7 @@ export function saidInDialog(): string[] {
   const { window, internals } = openWindow()
   const parts = internals as unknown as {
     _projectStore: { setGameSystemEnabled(id: string, on: boolean): void }
-    _useGameSystem(id: string): void
+    _systems: { use(id: string): void }
   }
   Object.defineProperty(parts._projectStore, 'data', { value: { gameSystems: {} } })
   parts._projectStore.setGameSystemEnabled = () => {}
@@ -159,7 +159,7 @@ export function saidInDialog(): string[] {
   const dialog = new Adw.Dialog({ child: new Gtk.Label({ label: 'A scene' }) })
   dialog.present(window)
   settle()
-  parts._useGameSystem('atmosphere')
+  parts._systems.use('atmosphere')
   const said = [...internals._toasts._liveToasts].map((toast) => (toast.get_custom_title() as Gtk.Label).get_label())
   dialog.force_close()
   window.destroy()

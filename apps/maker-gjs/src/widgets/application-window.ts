@@ -8,10 +8,7 @@ import {
   type HistoryStep,
   ASSISTANT_PEER_ID,
   chosenLocale,
-  BUILT_IN_GAME_SYSTEMS,
   createMapEditorDataOp,
-  effectiveGameSystems,
-  gameSystemUses,
   type EditorTool,
   isMapMood,
   MOST_NOISE_SECONDS,
@@ -19,7 +16,6 @@ import {
   resolvePlayerCharacter,
   unreadEntriesOf,
   unreadMapEntriesOf,
-  tilePropertiesAt,
   type SoundKind,
 } from '@pixelrpg/engine'
 import {
@@ -91,14 +87,7 @@ import type { ListMemory } from '../services/list-order.ts'
 import { storedListMemory } from '../services/list-order-store.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
-import {
-  itemMissingToastText,
-  oldBridgeToastText,
-  targetMissingToastText,
-  wordsMissingToastText,
-} from '../services/run-toast-texts.ts'
-import { mendOldBridges } from '../services/old-bridges.ts'
-import { starterOf } from '../services/starter-names.ts'
+import { itemMissingToastText, targetMissingToastText, wordsMissingToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import { MissingPictures } from '../services/missing-pictures.ts'
@@ -140,13 +129,10 @@ import { StayAwake } from '../services/stay-awake.ts'
 import { TilesController } from '../services/tiles-controller.ts'
 import { UndoLife, type UndoOffer } from '../services/undo-toasts.ts'
 import { WindowToasts } from './window-toasts.ts'
-import { BridgeNotice } from '../services/bridge-notice.ts'
-import { BroughtSystems } from '../services/brought-systems.ts'
+import { SystemSwitches } from '../services/system-switches.ts'
 import { ViewRouter } from '../services/view-router.ts'
-import { type GroundOnWater, GroundOnWaterHint } from '../services/ground-on-water.ts'
 import { CARRYING } from '../services/carried-things.ts'
-import { SWIMMING, WaterHint } from '../services/water-hint.ts'
-import { sayWhatWaterDoes, type WaterSwitch } from '../services/water-words.ts'
+import { WaterAndBridges } from '../services/water-and-bridges.ts'
 import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
 import { GameView } from './game-view.ts'
@@ -670,7 +656,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     mapView: () => this._scene_editor_view,
     choose: (placementId) => this._selectPlacement(placementId),
     sayStep: (message) => this._offerStepBack(message),
-    broughtCarrying: () => this._brought.bring(CARRYING),
+    broughtCarrying: () => this._systems.bring(CARRYING),
   })
   private readonly _proposalLine: ProposalLine = new ProposalLine({
     store: this._projectStore,
@@ -1143,22 +1129,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       this._session.engineChanged()
       if (phase === 'up') this._collabPresenceCtl.engineUp()
     })
-    // The map on the screen: the window's own copy gets the paint later.
-    const mapOnScreen = (mapId: string) =>
-      this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId) ?? null
-    const groundOnWater = new GroundOnWaterHint({
-      map: mapOnScreen,
-      canSwim: () => this._isSystemOn(SWIMMING),
-      say: (ground) => this._offerToWalkOn(ground),
-    })
-    const waterHint = new WaterHint(this.tipsTold, {
-      tile: (mapId, tileX, tileY) => {
-        const map = mapOnScreen(mapId)
-        return map ? tilePropertiesAt(map, tileX, tileY) : undefined
-      },
-      canSwim: () => this._isSystemOn(SWIMMING),
-      say: (canSwim) => sayWhatWaterDoes(canSwim, this._swimming, this._toasts),
-    })
     wireEngineEvents(this._engineCtl, {
       showToast: (message) => this._toasts.showToast(message),
       tileTapped: () => this._hand.mapTapped(),
@@ -1229,8 +1199,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
         // What was in the hand lies there.
         if (origin === undefined) this._hand.laid()
         this._firstSteps.commandDone(mapId, command, origin)
-        waterHint.commandDone(mapId, command, origin)
-        groundOnWater.commandDone(mapId, command, origin)
+        this._water.commandDone(mapId, command, origin)
         this._doors.newDoor.commandDone(command, { origin, ...how })
         this.newThings.inHand.commandDone(command, origin)
       },
@@ -1265,7 +1234,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       waitsForNextRun: (what) => this._ownRun.building.waitsForNextRun(what),
       targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
       wordsMissing: () => this._toasts.showRunToast(wordsMissingToastText()),
-      wayBlocked: (where) => this._bridgeNotice.blocked(where),
+      wayBlocked: (where) => this._water.bridgeNotice.blocked(where),
       dialogueClosed: () => this._toasts.textBoxClosed(),
       afterFrame: (then) => this._afterFrame(then),
       quitRequested: () => this._ownRun.leave(),
@@ -1416,7 +1385,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     // Before anything is said of the new one.
     this._projectStore.on('project-changed', () => {
       this._toasts.gameChanged()
-      this._brought.clear()
+      this._systems.clear()
     })
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
@@ -2073,7 +2042,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
       createProject: () => void this._projects.create(),
       closeProject: () => void this._projects.close(),
       enableGameSystem: (id) => this._projectStore.setGameSystemEnabled(id, true),
-      useGameSystem: (id) => this._useGameSystem(id),
+      useGameSystem: (id) => this._systems.use(id),
       sayGone: (name, words, byPeer) => this._toasts.sayGone(name, words, byPeer),
     })
 
@@ -2460,14 +2429,17 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     showGames: () => this._startPage.showGames(),
   })
 
-  private readonly _bridgeNotice = new BridgeNotice({
+  private readonly _systems: SystemSwitches = new SystemSwitches({
     store: this._projectStore,
-    starterOf,
-    say: (isBridge) =>
-      this._toasts.showRunToast(oldBridgeToastText(isBridge), (words) =>
-        // It is said once in a run, to somebody who has both hands on the game.
-        this._toasts.offer(words, _('Fix'), () => this._openOldBridges(), 10),
-      ),
+    reportTurnedOn: (label, offer) => this.newThings.reportSystemTurnedOn(label, offer),
+  })
+  private readonly _water: WaterAndBridges = new WaterAndBridges({
+    store: this._projectStore,
+    systems: this._systems,
+    toasts: this._toasts,
+    tips: { isSeen: (id) => this.tipsTold.isSeen(id), markSeen: (id) => this.tipsTold.markSeen(id) },
+    mapOnScreen: (mapId) => this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId) ?? null,
+    reportBridgesOpen: (offer) => this.reports.reportBridgesOpen(offer),
   })
   private readonly _ownRun: OwnRun = new OwnRun({
     window: this,
@@ -2478,7 +2450,7 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     friends: this._friendsInRun,
     presence: this._collabPresenceCtl,
     firstSteps: this._firstSteps,
-    bridges: this._bridgeNotice,
+    bridges: this._water.bridgeNotice,
     gameName: this._gameName,
     liveState: this._memory.live,
     liveRefresh: this._memory.refresh,
@@ -2498,22 +2470,6 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     placeChanged: () => this._broadcastPlace(),
     builderIsAlone: () => this._worldAndMap.layOut(),
   })
-
-  /** The run that is on has the change at once: its walls follow the sheet. */
-  private _openOldBridges(): void {
-    const offer = mendOldBridges(this._projectStore, starterOf)
-    if (offer) this.reports.reportBridgesOpen(offer)
-  }
-
-  private _offerToWalkOn({ spriteSetId, tileIds }: GroundOnWater): void {
-    const words = _('Water under it stops your hero. Should it be a bridge?')
-    const press = () => {
-      const offer = this._projectStore.sheets.setTileBridges(spriteSetId, tileIds, true)
-      if (offer) this._toasts.showWrappingUndoToast(_('Now your hero can walk over it.'), offer)
-    }
-    // A short button, so that the question keeps the room on a phone.
-    this._toasts.showNotice(words, { label: _('Yes'), press }, 24)
-  }
 
   /** The eraser takes tiles only. Whoever rubs over a thing gets it deleted with one more tap. */
   private _offerToDelete(placementId: string): void {
@@ -2558,47 +2514,11 @@ export class ApplicationWindow extends Adw.ApplicationWindow {
     this._toasts.showUndoToast(message, offer)
   }
 
-  private _useGameSystem(id: string): void {
-    const system = BUILT_IN_GAME_SYSTEMS[id]
-    const isOn = () => this._isSystemOn(id)
-    if (!system || !this._projectStore.data || isOn()) return
-    this._projectStore.setGameSystemEnabled(id, true)
-    this._brought.bring(id)
-    // At once, in the dialog of a scene too: later nobody knows which step it was.
-    this.newThings.reportSystemTurnedOn(_(system.editor.label), {
-      undo: () => this._projectStore.setGameSystemEnabled(id, false),
-      left: isOn,
-    })
-  }
-
   /** An Undo may not fit any more, and a part of the game may have lost what needed it. */
   private _somethingChanged(): void {
     this._worldAndMap.projectChanged()
     this._toasts.somethingChanged()
-    this._brought.refresh()
-  }
-
-  /** What an action switched on goes again with it. */
-  private readonly _brought = new BroughtSystems({
-    isOn: (id) => this._isSystemOn(id),
-    set: (id, on) => this._projectStore.setGameSystemEnabled(id, on),
-    isUsed: (id) => {
-      const { data } = this._projectStore
-      const maps = this._projectStore.mapDatas()
-      return (
-        data !== null && gameSystemUses(BUILT_IN_GAME_SYSTEMS[id], { project: data, maps }, 'what-stops').length > 0
-      )
-    },
-  })
-
-  private _isSystemOn(id: string): boolean {
-    return effectiveGameSystems(this._projectStore.data ?? {}).some((on) => on.id === id)
-  }
-
-  private readonly _swimming: WaterSwitch = {
-    isOn: () => this._isSystemOn(SWIMMING),
-    turnOn: () => this._useGameSystem(SWIMMING),
-    turnOff: () => void this._projectStore.setGameSystemEnabled(SWIMMING, false),
+    this._systems.refresh()
   }
 
   /** The map a new thing goes on at once; `null` where nobody can put one down now. */
