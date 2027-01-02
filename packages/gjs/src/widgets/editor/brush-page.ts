@@ -8,7 +8,6 @@ import { gettext as _ } from 'gettext'
 
 import type { GdkSprite } from '../../sprite/objects/GdkSprite.ts'
 import { discardToggles, signalsOf } from '../../utils/discard.ts'
-import { findAmong } from '../../utils/find-words.ts'
 import { forInput, onInputChanged } from '../../utils/input-kind.ts'
 import { inTwoLines } from '../../utils/two-lines.ts'
 import { rememberScroll, scrollRectIntoView, scrollRectToStart } from '../../utils/scroll-into-view.ts'
@@ -16,17 +15,17 @@ import { SignalScope } from '../../utils/signal-scope.ts'
 import { letWheelMoveRow } from '../../utils/wheel-along.ts'
 import { type SheetPart, SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import { BrushFinder, type ExampleWord, type FoundTile, type ReadyMadeCard } from './brush-finder.ts'
+import { BrushThings, type ObjectBrushDescriptor } from './brush-things.ts'
 import { BuildingStrip, type HeldBuilding } from './building-strip.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
 import { cellsFound, groundsCalled, hasWord, meantOf, type PictureSetData, type Typed } from './picture-picker.model.ts'
 import { MOST_EXAMPLES, picturesToLookFor, pictureWords, searchWords, WALL_TAGS, wordOfTile } from './picture-words.ts'
-import { SEARCHABLE_FROM, searchField, TARGET_PX } from './searchable-choices.ts'
+import { TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import { SheetZoom } from './sheet-zoom.ts'
 import { type PickBeside, SheetsBeside } from './sheets-beside.ts'
 import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
-import { TilePalette } from './tile-palette.ts'
 import { TileSheet } from './tile-sheet.ts'
 import {
   indicesOfSpan,
@@ -40,23 +39,12 @@ import type { ZoneRow } from './zone-list.model.ts'
 
 import Template from './brush-page.blp'
 
-GObject.type_ensure(TilePalette.$gtype)
+GObject.type_ensure(BrushThings.$gtype)
 GObject.type_ensure(StarterPackShelf.$gtype)
 GObject.type_ensure(TileSheet.$gtype)
 GObject.type_ensure(DepthGlyph.$gtype)
 GObject.type_ensure(TerrainThumbnail.$gtype)
 GObject.type_ensure(ZoneList.$gtype)
-
-/** One placeable library object shown in the page's Things grid. */
-export interface ObjectBrushDescriptor {
-  /** Library entity id (string — unlike numeric tile ids). */
-  id: string
-  name?: string
-  /** Sprite thumbnail; falls back to {@link ObjectBrushDescriptor.color}. */
-  paintable?: Gdk.Paintable | null
-  /** Solid fallback swatch colour (e.g. the def's marker colour). */
-  color?: string
-}
 
 /** One tileset the map references, shown as a chip above the sheet. */
 export interface TilesetChipDescriptor {
@@ -163,9 +151,6 @@ export interface BrushPageSignals extends Adw.Bin.SignalSignatures {
   'building-colour-selected': (part: string, colour: number) => void
 }
 
-/** The corner of a widget. */
-const NO_RECT = { x: 0, y: 0, width: 0, height: 0 }
-
 /**
  * Everything that decides what the next stroke lays: which plane, which
  * layer, which tileset, which tile, which object.
@@ -244,24 +229,13 @@ export class BrushPage extends Adw.Bin {
   declare _other_sheets: Gtk.Button
   declare _starter_shelf: StarterPackShelf
   declare _empty_shelf: StarterPackShelf
-  declare _object_palette: TilePalette
-  declare _objects_empty: Gtk.Label
-  declare _object_name: Gtk.Label
-  declare _object_search_place: Adw.Bin
-  declare _objects_not_found: Gtk.Label
+  declare _things: BrushThings
 
   /** See {@link setSmall}. */
   private _isSmall = false
   /** See {@link setLow}. */
   private _isLow = false
   private _layerName = ''
-  private _objectBrushes: readonly ObjectBrushDescriptor[] = []
-  /** Those of them in the grid: all, or the ones the word in the search finds, the best first. */
-  private _shownBrushes: readonly ObjectBrushDescriptor[] = []
-  private _findBrushes: (typed: string) => number[] = () => []
-  private _chosenObject: string | null = null
-  /** There from as many things on as in the Library's list. */
-  private readonly _objectSearch = searchField(() => this._object_palette.child_focus(Gtk.DirectionType.TAB_FORWARD))
   private _planes = new Set<LayerPlane>()
   /** Set while a programmatic plane write is in flight, so it never re-emits. */
   private _echo = false
@@ -336,11 +310,7 @@ export class BrushPage extends Adw.Bin {
           'other_sheets',
           'starter_shelf',
           'empty_shelf',
-          'object_search_place',
-          'object_palette',
-          'objects_empty',
-          'objects_not_found',
-          'object_name',
+          'things',
         ],
         Properties: {
           'layer-name': GObject.ParamSpec.string(
@@ -420,7 +390,6 @@ export class BrushPage extends Adw.Bin {
     this._finder.head.prepend(this._mode_toggle)
     this._tiles_pane.append(this._finder.answer)
     this._placeBuildings()
-    this._object_search_place.set_child(this._objectSearch)
     this._finder.openButton.connect('clicked', () => this.openFind())
     // Not under `_signals`: the host writes the mode while the page is unmapped too.
     this._mode_toggle.connect('notify::active-name', () => {
@@ -458,23 +427,9 @@ export class BrushPage extends Adw.Bin {
     this._signals.connect(this._sheet, 'stamp-selected', (_s: TileSheet, pick: SheetStampPick) => {
       if (!this._readyMadeOn(pick.span)) this.emit('stamp-selected', pick)
     })
-    this._signals.connect(this._object_palette, 'tile-selected', (_p: TilePalette, idx: number) => {
-      this._chooseObject(this._shownBrushes[idx])
-    })
-    this._signals.connect(this._objectSearch, 'search-changed', () => {
-      this._showObjects()
-      // What it finds is below the edge of a phone's half-open sheet else.
-      if (this._objectSearch.get_text().trim())
-        scrollRectToStart(() => ({ widget: this._objectSearch, rect: NO_RECT }), 6)
-    })
-    this._signals.connect(this._objectSearch, 'activate', () => {
-      const first = this._shownBrushes[0]
-      if (!first || !this._objectSearch.get_text().trim()) return
-      this._object_palette.selectTile(0)
-      // The letters are tools again.
-      this._object_palette.child_focus(Gtk.DirectionType.TAB_FORWARD)
-      this._chooseObject(first)
-    })
+    this._signals.connect(this._things, 'thing-chosen', (_t: BrushThings, id: string) =>
+      this.emit('object-brush-selected', id),
+    )
     this._signals.connect(this.planeChips, 'notify::active-name', () => {
       if (this._echo) return
       const name = this.planeChips.get_active_name()
@@ -1188,52 +1143,7 @@ export class BrushPage extends Adw.Bin {
   }
 
   setObjectBrushes(brushes: ReadonlyArray<ObjectBrushDescriptor>): void {
-    this._objectBrushes = [...brushes]
-    this._findBrushes = findAmong(brushes.map(({ name }) => name ?? ''))
-    const isLong = brushes.length >= SEARCHABLE_FROM
-    if (!isLong) this._objectSearch.set_text('')
-    this._object_search_place.set_visible(isLong)
-    this._objects_empty.set_visible(brushes.length === 0)
-    this._chosenObject = null
-    this._showObjects()
-    this._nameObject()
-  }
-
-  /** Fill the grid with what the search finds. The chosen one stays the chosen one, on show or not. */
-  private _showObjects(): void {
-    this._shownBrushes = this._findBrushes(this._objectSearch.get_text().trim()).map((i) => this._objectBrushes[i])
-    this._object_palette.setTiles(
-      this._shownBrushes.map(({ name, color, paintable }, id) => ({
-        id,
-        name,
-        color,
-        paintable: paintable ?? undefined,
-      })),
-    )
-    this._objects_not_found.set_visible(this._objectBrushes.length > 0 && this._shownBrushes.length === 0)
-    this._markObject()
-  }
-
-  private _markObject(): void {
-    const at = this._shownBrushes.findIndex(({ id }) => id === this._chosenObject)
-    if (at < 0) this._object_palette.clearSelection()
-    else this._object_palette.selectTile(at)
-  }
-
-  private _chooseObject(chosen: ObjectBrushDescriptor | undefined): void {
-    if (!chosen) return
-    this._chosenObject = chosen.id
-    this._nameObject()
-    this.emit('object-brush-selected', chosen.id)
-  }
-
-  /** The chosen thing's name above the grid. */
-  private _nameObject(): void {
-    const name = this._objectBrushes.find(({ id }) => id === this._chosenObject)?.name
-    this._object_name.set_label(name ?? _('Choose a thing'))
-    if (name) this._object_name.remove_css_class('dim-label')
-    else this._object_name.add_css_class('dim-label')
-    this._object_name.set_visible(this._objectBrushes.length > 0)
+    this._things.setThings(brushes)
   }
 
   /**
@@ -1242,14 +1152,7 @@ export class BrushPage extends Adw.Bin {
    * the brush the user just armed has to be the one they can see.
    */
   selectObjectBrush(defId: string | null): void {
-    const isThere = this._objectBrushes.some(({ id }) => id === defId)
-    this._chosenObject = isThere ? defId : null
-    this._nameObject()
-    if (isThere && !this._shownBrushes.some(({ id }) => id === defId)) {
-      this._objectSearch.set_text('')
-      this._showObjects()
-    } else this._markObject()
-    if (isThere) this.mode = 'things'
+    if (this._things.select(defId)) this.mode = 'things'
   }
 
   /** The sheet from its left edge, as for a map not looked at yet; up and down the page around it scrolls. */
