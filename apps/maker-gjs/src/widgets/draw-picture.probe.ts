@@ -17,7 +17,7 @@ import { PicturePage, pixelsOf } from '@pixelrpg/gjs'
 import { pngOf, textureOf } from '@pixelrpg/gjs/drawing-picture'
 
 import { drawOnGround } from '../services/draw-on-ground.ts'
-import { canDrawOn } from '../services/draw-on-picture.ts'
+import { canDrawOn, drawOn } from '../services/draw-on-picture.ts'
 import { drawPicture } from '../services/draw-picture.ts'
 import { drawToPaint } from '../services/draw-to-paint.ts'
 import { drawingAround } from '../services/drawing-around.ts'
@@ -598,6 +598,56 @@ export async function drawWhere() {
   }
   const names = store.resource?.spriteSets.get(CUP.spriteSetId)?.data?.sprites.find(({ id }) => id === spriteId)?.name
   const report = { body, isCopy: spriteId !== CUP.spriteId, names, both: dots(CUP), own: dots(own) }
+  game.close()
+  return report
+}
+
+/** Somebody is asked "everywhere or only here", and the game goes on meanwhile: what of it is there after the answer. */
+export async function drawWhileItGoesOn() {
+  const game = await openGame(undefined, withCups(2), false)
+  const { window, parts } = game
+  const store = parts._projectStore
+  const visible = () => window.get_visible_dialog()
+  const log: string[] = []
+  let isThere = true
+  const ask = async (words: string, meanwhile: () => void, whileCopying = () => {}) => {
+    isThere = true
+    log.length = 0
+    const place = {
+      isThere: () => isThere,
+      async copy() {
+        log.push('copied')
+        whileCopying()
+        return { place: CUP, take: () => void log.push('taken') }
+      },
+    }
+    let isDrawn: boolean | null = null
+    const isDone = drawOn(store, window, CUP, place, (drawn) => {
+      isDrawn = drawn !== null
+    })
+    await until(() => visible() instanceof Adw.AlertDialog)
+    settle()
+    const asked = visible() as Adw.AlertDialog
+    meanwhile()
+    find(asked, isButtonWith(words))?.emit('clicked')
+    await isDone
+    settle()
+    const dialog = visible()
+    const page = dialog && find(dialog, isPage)
+    const dot = page && colourAt(page.picture, 1, 0)
+    if (page) press(page, 'done')
+    await until(() => !visible())
+    return [...log, page ? `page ${dot}, drawn: ${isDrawn}` : 'no page']
+  }
+  const leave = () => {
+    isThere = false
+  }
+  const report = {
+    goneWhileAsked: [await ask('Only here', leave), await ask('Everywhere', leave)],
+    goneWhileCopied: await ask('Only here', () => {}, leave),
+    stays: await ask('Only here', () => {}),
+    drawnWhileAsked: await ask('Everywhere', () => void store.pictures.change(CUP, { cells: [[1, 0, RED]] })),
+  }
   game.close()
   return report
 }

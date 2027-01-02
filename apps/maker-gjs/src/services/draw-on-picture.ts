@@ -11,6 +11,7 @@ import {
   shippedPictureName,
   type StepsOnPage,
   Where,
+  type WhereQuestion,
 } from '@pixelrpg/gjs'
 import { uiLocale } from '@pixelrpg/gjs/ui-locale'
 
@@ -29,7 +30,7 @@ import type { ProjectStore } from './project-store.ts'
 import { proposedForPicture } from './proposals-on-page.ts'
 import { sheetNow } from './sheet-now.ts'
 import { stepsInGame } from './steps-in-game.ts'
-import { pictureUse } from './sheet-users.ts'
+import { type PictureUse, pictureUse } from './sheet-users.ts'
 
 /**
  * Whether the pictures of this sheet can be drawn on one by one. One of a figure
@@ -103,30 +104,18 @@ export async function drawOn(
   const isGone = () => store.resource !== resource || !parent.get_root() || one?.isThere?.() === false
   const now = store.pictures.read(picture)
   if (!now || isGone()) return
-  let place = picture
-  let cells: CellsAround | undefined
   // What is painted on the open map counts as well.
-  const { liveEngine } = store
-  const open = liveEngine()?.currentMapId
-  if (open) liveEngine()?.releaseMap(open)
+  const open = store.liveEngine()?.currentMapId
+  if (open) store.liveEngine()?.releaseMap(open)
   // The edges of a ground go along with its tile.
   const pieces = 'columns' in picture ? null : piecesOfGround(store, picture)
   const { spriteSetId } = picture
   const use = pictureUse(pieces ? { spriteSetId, spriteIds: pieces } : picture, data, store.mapDatas())
-  // Things on a map have the look of the Library together: one choice, and a stroke changes all of them.
-  const shown = one?.isOnMap ? Math.max(use.choices, use.times + use.items) : use.choices
-  if (one && shown > (one.isStored ? 1 : 0)) {
-    const why = [whyAsked(use, !!one.isOnMap), ...(one.isPart ? [_('Here is only a part of it.')] : [])].join(' ')
-    const where = await askWhere(parent, { picture: now, ground: around.ground, why })
-    if (!where || isGone()) return
-    if (where === Where.Here) {
-      const copy = await one.copy()
-      if (!copy || isGone()) return
-      place = copy.place
-      cells = copy.cells
-      copy.take()
-    }
-  }
+  const why = one && whyAskedAt(one, use)
+  const question = { picture: now, ground: around.ground, why }
+  const chosen: Chosen | null = why ? await askedAt(parent, { one, picture, isGone }, question) : { place: picture }
+  if (!chosen) return
+  const { place, cells } = chosen
   // Read after the waits: a friend may have drawn meanwhile.
   const start = store.pictures.read(place)
   if (!start) return
@@ -157,6 +146,41 @@ export async function drawOn(
       return true
     },
   })
+}
+
+/** Why somebody who comes from `one` is asked first, `null` where nothing else shows the picture. */
+function whyAskedAt({ isStored, isOnMap = false, isPart }: PlaceOfPicture, use: PictureUse): string | null {
+  // Things on a map have the look of the Library together: one choice, and a stroke changes all of them.
+  const shown = isOnMap ? Math.max(use.choices, use.times + use.items) : use.choices
+  if (shown <= (isStored ? 1 : 0)) return null
+  return [whyAsked(use, isOnMap), ...(isPart ? [_('Here is only a part of it.')] : [])].join(' ')
+}
+
+/** What somebody draws on: the picture itself, or a copy for one place, with what is around it. */
+interface Chosen {
+  readonly place: PicturePlace | PiecePlace
+  readonly cells?: CellsAround
+}
+
+interface Asked {
+  readonly one: PlaceOfPicture
+  readonly picture: PicturePlace | PiecePlace
+  isGone(): boolean
+}
+
+/** Ask whether the picture changes everywhere or only at `one`, which gets its copy then. `null` for nowhere. */
+async function askedAt(
+  parent: Gtk.Widget,
+  { one, picture, isGone }: Asked,
+  question: WhereQuestion,
+): Promise<Chosen | null> {
+  const where = await askWhere(parent, question)
+  if (!where || isGone()) return null
+  if (where === Where.Everywhere) return { place: picture }
+  const copy = await one.copy()
+  if (!copy || isGone()) return null
+  copy.take()
+  return copy
 }
 
 /** Tells of whatever is drawn on a sheet, and how its pictures move, by whom ever. */
