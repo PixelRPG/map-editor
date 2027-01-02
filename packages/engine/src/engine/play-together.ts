@@ -6,6 +6,7 @@ import { ledEditIn } from '../play-line/led-edit.ts'
 import type { LedMap } from '../play-line/led-run.ts'
 import type { PlayLine } from '../play-line/long-messages.ts'
 import { MAP_AIR } from '../play-line/map-air.ts'
+import { MAP_SHEETS, sheetsOf } from '../play-line/map-sheets.ts'
 import { airOf } from '../types/data/MapAir.ts'
 import type { EditWord } from '../play-line/messages.ts'
 import { Onlooker } from '../play-line/onlooker.ts'
@@ -46,6 +47,8 @@ export interface PlayTogetherHost {
   applyLedEdit(mapId: string, edit: DecodedOperation): void | Promise<void>
   /** The same for its music and mood. */
   takeLedAir(mapId: string, air: unknown): Promise<void>
+  /** The same for the sheets it draws from. */
+  takeLedSheets(mapId: string, sheets: unknown): Promise<void>
   /** Somebody at another device is about to get a seat. */
   friendComes(): void
 }
@@ -129,6 +132,11 @@ export class PlayTogether {
   /** Somebody gave a map other music or another mood. */
   airChanged(map: MapData): void {
     this.leader?.tellEdit({ mapId: map.id, kind: MAP_AIR, payload: airOf(map), direction: 'apply' })
+  }
+
+  /** Somebody gave a map another sheet to draw from, or took one away. */
+  mapSheetsChanged(map: MapData): void {
+    this.leader?.tellEdit({ mapId: map.id, kind: MAP_SHEETS, payload: sheetsOf(map), direction: 'apply' })
   }
 
   /** This was changed of the project, and the run here has it already. */
@@ -221,6 +229,7 @@ export class PlayTogether {
   /** Whoever leads says what may change in a run, and nothing else; a newer app that says more is told so by its version. */
   private takeEdit({ mapId, ...op }: EditWord): void | Promise<void> {
     if (op.kind === MAP_AIR) return this.host.takeLedAir(mapId, op.payload)
+    if (op.kind === MAP_SHEETS) return this.host.takeLedSheets(mapId, op.payload)
     const edit = ledEditIn(op)
     if (!edit) throw new Error(`No edit for a run: ${op.kind}`)
     return this.host.applyLedEdit(mapId, edit)

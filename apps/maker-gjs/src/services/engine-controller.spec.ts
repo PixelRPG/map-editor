@@ -70,9 +70,11 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
   }
   const projectChanges = { count: 0 }
   const airChanges: string[] = []
+  const sheetChanges: string[] = []
   const engine = {
     projectChanged: () => void projectChanges.count++,
     mapAirChanged: (mapId: string) => void airChanges.push(mapId),
+    mapSheetsChanged: (mapId: string) => void sheetChanges.push(mapId),
     excalibur: { placementIdOf: (entityId: number) => (entityId === 7 ? 'sign-1' : null) },
     unusable: false,
     canTarget: true,
@@ -159,6 +161,7 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     projectChanges,
     /** The maps it was told to have other music or another mood. */
     airChanges,
+    sheetChanges,
     /** Every map id handed to `loadMap`, in order. */
     loadedMaps,
     /** The hero walks through a door in a run: the engine opens a map by itself. */
@@ -586,6 +589,8 @@ export default async function () {
       expect(fake.projectChanges.count).toBe(4)
       for (const kind of ['music', 'mood']) heard.get(`map-${kind}-changed`)?.({ mapId: 'cave' })
       expect(fake.airChanges).toStrictEqual(['cave', 'cave'])
+      heard.get('map-sheets-changed')?.({ mapId: 'cave' })
+      expect(fake.sheetChanges).toStrictEqual(['cave'])
     })
   })
 

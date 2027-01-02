@@ -21,6 +21,38 @@ export interface MapCopy extends MapBounds {
   zones?: ZoneData[]
   taken?: TakenOffMap
   history?: TileHistoryCopy
+  /** What else the map says. Only for whoever plays along: those who build together have words of their own for it. */
+  rest?: MapRest
+}
+
+/** What is said of a map elsewhere in the copy, or is of no use in a run, like what only the editor knows. */
+const NO_REST = [
+  'id',
+  'columns',
+  'rows',
+  'origin',
+  'layers',
+  'objectPlacements',
+  'zones',
+  'editorData',
+  'unread',
+] as const
+
+/** The name of a map, its sheets, its music, its mood and whatever else its file says. */
+export type MapRest = Omit<MapData, (typeof NO_REST)[number]>
+
+const isRest = (key: string) => key !== '__proto__' && !(NO_REST as readonly string[]).includes(key)
+
+/** By what is left out and not by what is known, or a word of a newer app would make two maps of one. */
+export function restOfMap(map: MapData | MapRest): MapRest {
+  return Object.fromEntries(Object.entries(map).filter(([key]) => isRest(key))) as unknown as MapRest
+}
+
+/** Give `map` the rest of another one: what that one does not say is gone. */
+export function takeRestOfMap(map: MapData, rest: MapRest): void {
+  const ours = map as unknown as Record<string, unknown>
+  for (const key of Object.keys(restOfMap(map))) if (!Object.hasOwn(rest, key)) delete ours[key]
+  Object.assign(map, restOfMap(rest))
 }
 
 /** To be sent at once: it shares what is in it with the map. */
@@ -51,8 +83,8 @@ export function unpackLayers({ layers, tiles }: MapCopy): LayerData[] {
   })
 }
 
-/** What a map needs besides, and what no copy changes. */
-const FRAME = { id: 'copy', name: 'copy', version: '1.0.0', tileWidth: 1, tileHeight: 1 }
+/** What a map needs besides, where the copy does not say it. */
+const FRAME = { version: '1.0.0', tileWidth: 1, tileHeight: 1 }
 
 /** Why `value` cannot take the place of what is on a map, or `null` when it can. It comes from somebody else. */
 export function mapCopyError(value: unknown): string | null {
@@ -64,9 +96,11 @@ export function mapCopyError(value: unknown): string | null {
     const error = historyCopyError(copy.history)
     if (error) return error
   }
-  const { columns, rows, origin, layers, objectPlacements, zones } = copy
+  const { columns, rows, origin, layers, objectPlacements, zones, rest } = copy
   try {
-    MapFormat.validate({ ...FRAME, columns, rows, origin, layers, objectPlacements, zones } as MapData)
+    const its = { columns, rows, origin, layers, objectPlacements, zones }
+    // Where a sheet lies is not looked at: a map that is open already finds its sheets by their id, and reads no file for it.
+    MapFormat.validate({ ...(rest ?? FRAME), id: 'copy', ...its } as MapData)
   } catch (error) {
     return (error as Error).message
   }

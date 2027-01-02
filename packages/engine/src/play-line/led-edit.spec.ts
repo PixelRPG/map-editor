@@ -7,7 +7,7 @@ import { PlaceObjectCommand, RemoveObjectCommand } from '../commands/object-plac
 import { PaintTileCommand, TileCommand } from '../commands/paint-tile.command.ts'
 import { TakeOverMapCommand } from '../commands/take-over-map.command.ts'
 import { MapResource } from '../resource/MapResource.ts'
-import { copyMap } from '../sync/map-copy.ts'
+import { copyMap, restOfMap } from '../sync/map-copy.ts'
 import { heardEdit } from '../sync/session-controller.ts'
 import type { LayerData, MapData } from '../types/data/index.ts'
 import { ledEditIn } from './led-edit.ts'
@@ -217,6 +217,32 @@ export default async () => {
       expect([whole?.command instanceof TakeOverMapCommand, whole?.direction]).toStrictEqual([true, 'apply'])
       for (const payload of [null, {}, { columns: -1, rows: 2, layers: [], tiles: [] }])
         expect(ledEditIn({ kind: WHOLE_MAP, payload, direction: 'apply' })).toBe(null)
+    })
+
+    await it('takes the rest of a map only as its file could have it', async () => {
+      const said = (rest: unknown) =>
+        ledEditIn({ kind: WHOLE_MAP, payload: sent({ ...copyMap(room.mapData), rest }), direction: 'apply' })
+      const rest = restOfMap(room.mapData)
+      const sheet = { id: 'sea', type: 'spriteset', firstGid: 1, path: '../spritesets/sea.json' }
+      expect(said({ ...rest, spriteSets: [sheet], mood: 'night' })?.command.kind).toBe(WHOLE_MAP)
+      // The maps of a game can lie in folders of their own.
+      const deep = { ...sheet, path: '../../../spritesets/sea.json' }
+      expect(said({ ...rest, spriteSets: [deep] })?.command.kind).toBe(WHOLE_MAP)
+      const broken: object[] = [
+        { spriteSets: 'all' },
+        { spriteSets: [null] },
+        { spriteSets: [{ ...sheet, path: 7 }] },
+        { spriteSets: [{ ...sheet, id: '' }] },
+        { music: 'rain' },
+        { music: { soundId: 'rain', volume: 9 } },
+        { floor: { layerId: 'ground' } },
+        { tileWidth: 0 },
+        { tileHeight: '16' },
+        { version: 7 },
+      ]
+      const taken = broken.filter((change) => said({ ...rest, ...change }) !== null)
+      expect(taken).toStrictEqual([])
+      for (const no of ['all', 7, []]) expect([no, said(no)?.command.kind ?? null]).toStrictEqual([no, null])
     })
   })
 }

@@ -89,6 +89,18 @@ const resize = (bounds) => `(() => {
   return resizeMap(${bounds})
 })()`
 
+/** The first sheet of the game that the map does not draw from yet. */
+const ANOTHER_SHEET = `(() => {
+  const { excalibur, gameProjectResource } = pixelrpg
+  const map = excalibur.currentScene.mapResource
+  const { id, spriteSets } = map.mapData
+  const ref = gameProjectResource.data.spriteSets.find((one) => !spriteSets.some((its) => its.id === one.id))
+  map.mapData.spriteSets = [...spriteSets, { ...ref, path: '../' + ref.path, firstGid: 655360000 }]
+  map.takeSpriteSets()
+  pixelrpg.mapSheetsChanged(id)
+  return true
+})()`
+
 /** A stroke that leaves another picture. */
 const DRAWN = `(() => {
   const bytes = Uint8Array.from(atob(${json(PICTURE)}), (letter) => letter.charCodeAt(0))
@@ -119,6 +131,11 @@ export async function editEachKind({ leader, guest }, say) {
   await arrives('the files of both sounds', 'true', async () => HAS_SOUNDS)
   await arrives('the music and the mood', AIR, async () => `${MUSIC} === 'tune' && ${MOOD} === 'evening'`)
   await arrives('the picture', DRAWN, async () => HAS_PICTURE)
+  await arrives(
+    'a tileset more on the map',
+    ANOTHER_SHEET,
+    async () => `${SIZE_AND_MARK} === ${json(await leader.evaluate(SIZE_AND_MARK))}`,
+  )
   // A page of the game has no dialog for it, and only the GTK window brings the edit.
   if (!(await leader.evaluate(`typeof globalThis.resizeMap === 'function'`))) {
     say('the size of the map: left out, for a browser leads')

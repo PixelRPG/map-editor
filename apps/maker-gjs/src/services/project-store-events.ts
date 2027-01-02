@@ -165,6 +165,8 @@ export interface ProjectStoreEvents {
   'map-music-changed': { mapId: string }
   /** A map's mood was set or cleared (local pick or a peer's op). */
   'map-mood-changed': { mapId: string }
+  /** A map draws from another list of sheets (local or a peer's op). Said before anything is painted with a new one. */
+  'map-sheets-changed': { mapId: string }
   /**
    * The project's map LIST changed — a map was created, duplicated,
    * renamed or deleted, locally or by a peer — or the map the game
