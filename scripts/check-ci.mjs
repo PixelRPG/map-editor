@@ -132,10 +132,16 @@ const KEEPS_PACKAGES = "${{ github.ref == 'refs/heads/main' && steps.packages.ou
 lines.forEach((line, at) => {
   if (/continue-on-error|\|\|\s*true\s*$/.test(line)) problems.push(`"${line.trim()}" lets a step be red in silence`)
   const condition = line.match(/^\s*(?:- )?if: (.*)$/)?.[1]
-  const isKeeping = condition === KEEPS_PACKAGES && lines[at + 1].includes('uses: actions/cache/save@')
+  const isKeeping = condition === KEEPS_PACKAGES && /uses: actions\/cache\/(save|restore)@/.test(lines[at + 1])
   if (condition && !isKeeping && !/^(failure\(\)|\$\{\{ !cancelled\(\) \}\})$/.test(condition))
     problems.push(`"if: ${condition}" can leave a step out`)
 })
+
+/** Saving only warns when it kept nothing, so a look at the same key follows each. */
+for (const [, key] of ci.matchAll(/uses: actions\/cache\/save@\S+\n\s+with:\n\s+path: .*\n\s+key: (.*)\n/g)) {
+  const look = `key: ${key}\n          lookup-only: true\n          fail-on-cache-miss: true\n`
+  if (!ci.includes(look)) problems.push(`Nobody looks whether the cache "${key}" was kept`)
+}
 
 const barrels = ci.indexOf('gjsify foreach check:barrels')
 const writers = ['gjsify foreach check -v', 'gjsify foreach build -v'].map((command) => ci.indexOf(command))
