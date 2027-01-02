@@ -6,6 +6,7 @@
 import type { Actor } from 'excalibur'
 import { TouchInputComponent } from '../components/index.ts'
 import { dice, madeUpLine, type Weather } from '../play-line/made-up-line.fixture.ts'
+import { frameLength } from '../services/frame-steps.ts'
 import { heroOf } from '../services/heroes.ts'
 import { livingMaps } from '../services/scene-life.ts'
 import { applyGameSystemsSet } from '../sync/project-operations.ts'
@@ -93,12 +94,15 @@ export async function playTwo({
   const leave = leader.game.engine.together.lead(line.host, names && { name: names[1] })
   const along = guest.game.engine.together.playAlong({ ...line.guest, otherName: names?.[0] ?? null })
   let heard: () => void = () => {}
-  let asleep: typeof leader | null = null
+  let asleep: { readonly who: typeof leader; readonly ms: number; times: number } | null = null
 
   const frame = (one: typeof leader) => {
     const touch = SessionState.get(one.game.scene(), TouchInputComponent)
     if (touch) Object.assign(touch, { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }, one.wish)
-    if (!one.isOff) one.game.frame(1, real.now - one.lastMs || 1)
+    if (!one.isOff) {
+      const passedMs = real.now - one.lastMs || 1
+      one.game.frame(1, frameLength(passedMs), passedMs)
+    }
     one.lastMs = real.now
     // No device has its frames evenly, and now and then one takes long.
     one.nextMs +=
@@ -126,9 +130,12 @@ export async function playTwo({
     eachFrame: (hook: () => void) => {
       heard = hook
     },
-    /** Nothing goes on at that device for so long, as where a slow one has to build something. The other one plays on. */
-    standStill(one: typeof leader, ms: number) {
-      asleep = one
+    /**
+     * Nothing goes on at that device for so long, as where a slow one has to build something. The other one plays on.
+     * With `times` so many frames in a row take that long, and it reads nothing between them.
+     */
+    standStill(one: typeof leader, ms: number, times = 1) {
+      asleep = { who: one, ms, times }
       one.nextMs = real.now + ms
       line.sleep(one === leader ? 'host' : 'guest')
     },
@@ -141,7 +148,8 @@ export async function playTwo({
         line.deliver()
         frame(next)
         // Its first frame comes before what has waited for it.
-        if (next === asleep) {
+        if (next === asleep?.who && --asleep.times > 0) next.nextMs = real.now + asleep.ms
+        else if (next === asleep?.who) {
           asleep = null
           line.sleep(null)
           line.deliver()

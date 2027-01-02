@@ -367,6 +367,49 @@ export default async () => {
       expect(hero(rig, 'leader').pos.y).toBeGreaterThan(from + 10)
     })
 
+    await it('walks on at a device that stutters, for the words of the leader only wait to be read', async () => {
+      const rig = await playTwo({ size: [40, 12] })
+      rig.guest.wish = RIGHT
+      await rig.pass(300)
+      const [from, most] = [pos(rig).x, longestJump(rig)]
+      rig.standStill(rig.guest, 240, 4)
+      await rig.pass(4 * 240 + 10)
+      // Six tiles a second, and they stood for none of the four frames.
+      expect(pos(rig).x - from).toBeGreaterThan(96 * 0.95)
+      await rig.pass(1000)
+      expect(most()).toBeLessThan(4)
+      rig.guest.wish = {}
+      await rig.pass(1500)
+      expect(apart(rig)).toBeLessThan(1)
+    })
+
+    await it('stands on a silent line at four frames a second, too, after 1.25 s', async () => {
+      const rig = await playTwo({ size: [40, 12], guestFps: 4, isSmooth: true })
+      rig.guest.wish = RIGHT
+      await rig.pass(1000)
+      rig.line.cut(true)
+      const from = pos(rig).x
+      await rig.pass(1800)
+      const stood = pos(rig).x
+      expect(stood - from).toBeGreaterThan(96 * 0.9)
+      // Five frames of a quarter of a second at most, and the one they were in.
+      expect(stood - from).toBeLessThan(96 * 1.55)
+      await rig.pass(1500)
+      expect(pos(rig).x).toBe(stood)
+    })
+
+    await it('goes no step with the old button when the device slept, until it hears of the run', async () => {
+      const rig = await playTwo({ size: [40, 12] })
+      rig.guest.wish = RIGHT
+      await rig.pass(300)
+      rig.line.cut(true)
+      const from = pos(rig).x
+      rig.standStill(rig.guest, 10_000)
+      await rig.pass(10_000 + 400)
+      // The step that was asked for before the sleep is still gone.
+      expect(pos(rig).x - from).toBeLessThan(2)
+    })
+
     await it('has their seat for the next one once they are gone for good', async () => {
       const rig = await playTwo()
       rig.line.hangUp()
@@ -511,6 +554,19 @@ export default async () => {
       await rig.pass(600)
       expect(pos(rig).x).toBeGreaterThan(at + 20)
       expect(apart(rig)).toBeLessThan(0.3)
+    })
+
+    await it('goes on with the word that the pause is over, and not with the one after it', async () => {
+      const rig = await playTwo({ leaderFps: 2 })
+      rig.leader.game.engine.pauseRun()
+      await rig.pass(2500)
+      const at = pos(rig).x
+      rig.guest.wish = RIGHT
+      rig.leader.game.engine.resumeRun()
+      const toldAt = rig.leader.nextMs
+      while (pos(rig).x < at + 1 && rig.now < toldAt + 2000) await rig.pass(10)
+      // The way, and a picture that is 100 ms late. The next word comes half a second after this one.
+      expect(rig.now - toldAt).toBeLessThan(300)
     })
 
     await it('sees somebody who stands in a wall where they stand', async () => {

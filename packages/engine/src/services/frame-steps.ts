@@ -17,10 +17,13 @@ const AWAY_MS = 1000
 /** What the first frame after that counts. */
 const FIRST_FRAME_MS = 1000 / 60
 
+/** Whether this device slept, or nobody saw the game, for the `passedMs` from one frame to the next. */
+export const wasAway = (passedMs: number): boolean => passedMs > AWAY_MS
+
 /** How long a frame counts that took `passedMs`. */
 export function frameLength(passedMs: number): number {
   if (!(passedMs > 0)) return 1
-  if (passedMs > AWAY_MS) return FIRST_FRAME_MS
+  if (wasAway(passedMs)) return FIRST_FRAME_MS
   return Math.min(passedMs, LONGEST_FRAME_MS)
 }
 
