@@ -40,6 +40,18 @@ export function noticeWords(notice: NoticeInWords, friend: string): string {
       return _('The game could not be saved. Is its folder still there?')
     case 'entity-save-failed':
       return _('“%s” could not be saved. Everything else is safe.').replace('%s', () => notice.name)
+    case 'of-newer-maker':
+      return notice.names.length === 1
+        ? // Translators: %s is a person or a thing in the game, like “Granny”.
+          _('“%s” can do something that only a newer Maker knows. It all stays in your game.').replace(
+            '%s',
+            () => notice.names[0],
+          )
+        : ngettext(
+            '%d of your people and things can do something that only a newer Maker knows. It all stays in your game.',
+            '%d of your people and things can do something that only a newer Maker knows. It all stays in your game.',
+            notice.names.length,
+          ).replace('%d', String(notice.names.length))
     case 'map-save-failed':
       return _('Could not save the map')
     case 'sheet-deleted':

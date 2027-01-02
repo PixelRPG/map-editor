@@ -28,7 +28,7 @@ export default async () => {
           entityLibrary: [{ id: 'robot', name: 'Robot', components: [{ type: 'motor' }] }],
         }),
       )
-      expect(project.entityLibrary).toStrictEqual([])
+      expect(project.entityLibrary?.map(({ id }) => id)).toStrictEqual(['robot'])
       expect(thingsGone(project, [map('yard', 'robot')])).toStrictEqual([])
     })
 

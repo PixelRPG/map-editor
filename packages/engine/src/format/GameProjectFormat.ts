@@ -4,7 +4,7 @@ import { migrateProjectDialogue } from './migrate-dialogue'
 import { migrateProjectFlags } from './migrate-flags'
 import { migrateProjectItems } from './migrate-items'
 import { unknownActionsWarning } from '../types/data/action-list.ts'
-import { validateEntityDefinition, validateEntityDefinitionDetailed } from '../entity/validate'
+import { isOfNewerMaker, validateEntityDefinition, validateEntityDefinitionDetailed } from '../entity/validate'
 import { conflictingProviders, unknownGameSystemIds } from '../game-systems/registry'
 import { titleWarnings } from '../services/title-config'
 import { projectUiWarnings } from '../services/ui-skin'
@@ -27,7 +27,10 @@ import type { MapData } from '../types/data/index'
 
 // biome-ignore lint/complexity/noStaticOnlyClass: Used as a namespace for cohesive serializer/validator functions; conversion would break barrelsby's `export *` re-export pattern.
 export class GameProjectFormat {
-  /** What keeps `def` out of the file, or `null` when it can be saved. An unfinished one can. */
+  /**
+   * What is wrong with `def`, or `null` when it can be saved. An unfinished one can, and so can one
+   * that is only {@link isOfNewerMaker}, which is an error all the same: nobody makes one here.
+   */
   static entityError(def: unknown): string | null {
     if (!isEntityDefinition(def)) return 'not an entity definition'
     try {
@@ -39,9 +42,19 @@ export class GameProjectFormat {
   }
 
   /**
-   * Validates game project data structure
+   * Validates game project data structure. Strict, for the games we ship and for checks: a component
+   * nobody has registered is a typo there, and not the work of a newer maker.
    */
   static validate(data: GameProjectData): boolean {
+    return GameProjectFormat.check(data, GameProjectFormat.entityError)
+  }
+
+  /** The same for a game somebody builds: an entity of a newer maker stays in it. */
+  private static validateOwn(data: GameProjectData): boolean {
+    return GameProjectFormat.check(data, (def) => (isOfNewerMaker(def) ? null : GameProjectFormat.entityError(def)))
+  }
+
+  private static check(data: GameProjectData, entityError: (def: unknown) => string | null): boolean {
     if (!data.version) {
       throw new Error('Game project version is required')
     }
@@ -91,15 +104,14 @@ export class GameProjectFormat {
     }
 
     // Validate the entity library — every entry must be a well-formed
-    // EntityDefinition with registered component types. Optional field:
-    // missing / empty array is fine.
+    // EntityDefinition. Optional field: missing / empty array is fine.
     if (data.entityLibrary !== undefined) {
       if (!Array.isArray(data.entityLibrary)) {
         throw new Error('Game project entityLibrary must be an array')
       }
       const seenIds = new Set<string>()
       data.entityLibrary.forEach((def, index) => {
-        const error = GameProjectFormat.entityError(def)
+        const error = entityError(def)
         if (error) throw new Error(`Invalid entity definition at entityLibrary[${index}] ("${def?.id}"): ${error}`)
         if (seenIds.has(def.id)) {
           throw new Error(`Duplicate entity definition id "${def.id}" in entityLibrary`)
@@ -152,9 +164,15 @@ export class GameProjectFormat {
     }
   }
 
-  /** Reported, never rejected: an action or a choice of a newer version stays where it is, without effect. */
+  /** Reported, never rejected: a component, an action or a choice of a newer version stays where it is, without effect. */
   private static reportNewerActions(data: GameProjectData): void {
-    const warnings = (data.entityLibrary ?? []).flatMap((def) => validateEntityDefinitionDetailed(def).warnings)
+    const warnings = (data.entityLibrary ?? []).flatMap((def) => {
+      const { warnings, unknown } = validateEntityDefinitionDetailed(def)
+      return [
+        ...warnings,
+        ...unknown.map((type) => `Entity "${def.id}" has "${type}", which this version does not know`),
+      ]
+    })
     const lists = [
       ...(data.items ?? []).map(({ id, use }) => ({ of: `item "${id}"`, actions: use?.actions })),
       ...(data.routines ?? []).map(({ id, actions }) => ({ of: `routine "${id}"`, actions })),
@@ -220,7 +238,7 @@ export class GameProjectFormat {
    * Serializes game project data to JSON string
    */
   static serialize(data: GameProjectData): string {
-    GameProjectFormat.validate(data)
+    GameProjectFormat.validateOwn(data)
     return JSON.stringify(withUnreadEntries(data), null, 2)
   }
 
@@ -244,7 +262,7 @@ export class GameProjectFormat {
     for (const { list, index, error } of unreadEntriesOf(data)) {
       Logger.getInstance().error(`[GameProjectFormat] ${list}[${index}] is left out: ${error}`)
     }
-    GameProjectFormat.validate(data)
+    GameProjectFormat.validateOwn(data)
     return data
   }
 

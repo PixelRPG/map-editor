@@ -1,4 +1,4 @@
-import type { ComponentData, EntityDefinition, EntityState } from '../types/data/index.ts'
+import { type ComponentData, type EntityDefinition, type EntityState, isEntityDefinition } from '../types/data/index.ts'
 import { isCondition } from '../types/data/Condition.ts'
 import { isLocalizedText } from '../types/data/LocalizedText.ts'
 import type { ComponentSpec, ComponentSpecRegistry, FieldDescriptor } from './component-spec.ts'
@@ -132,6 +132,8 @@ export interface EntityValidationResult {
   warnings: string[]
   /** Component types owned by a game system this project has switched OFF. */
   dormant: string[]
+  /** Component types nobody has registered, one for each of their errors. */
+  unknown: string[]
 }
 
 /** Options for {@link validateEntityDefinitionDetailed}. */
@@ -172,7 +174,7 @@ export function validateEntityDefinitionDetailed(
   const registry = options.registry ?? BUILT_IN_COMPONENT_SPECS
   const knownRegistry = options.knownRegistry ?? registry
   const requireComplete = options.requireComplete ?? false
-  const result: EntityValidationResult = { errors: [], warnings: [], dormant: [] }
+  const result: EntityValidationResult = { errors: [], warnings: [], dormant: [], unknown: [] }
 
   if (typeof def.id !== 'string' || def.id.length === 0) result.errors.push('Entity definition is missing an id')
   if (typeof def.name !== 'string') result.errors.push(`Entity "${def.id}" is missing a name`)
@@ -199,6 +201,8 @@ export function validateEntityDefinitionDetailed(
           continue
         }
         result.errors.push(`Entity "${def.id}" ${where} references unregistered component type "${comp.type}"`)
+        // No maker calls a component `constructor`, and a plain lookup in a registry finds something under it.
+        if (!(comp.type in Object.prototype)) result.unknown.push(comp.type)
         continue
       }
       if (seenTypes.has(comp.type)) {
@@ -217,6 +221,21 @@ export function validateEntityDefinitionDetailed(
     validateStateOverlay(def, state, result)
   }
   return result
+}
+
+/**
+ * Whether nothing is wrong with `def` but that it has a component this build does not know: a newer
+ * maker wrote it. Such an entity is kept, saved and built without that component. One with any
+ * other fault is not.
+ */
+export function isOfNewerMaker(def: unknown): def is EntityDefinition {
+  if (!isEntityDefinition(def)) return false
+  try {
+    const { errors, unknown } = validateEntityDefinitionDetailed(def)
+    return unknown.length > 0 && errors.length === unknown.length
+  } catch {
+    return false
+  }
 }
 
 /**

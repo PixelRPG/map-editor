@@ -3,6 +3,7 @@ import {
   type EntityDefinition,
   type GameProjectData,
   GameProjectFormat,
+  isOfNewerMaker,
   type MapData,
   MapFormat,
   type SpriteSetData,
@@ -220,6 +221,8 @@ export interface ProjectWrite {
   readonly written: boolean
   /** The entities the file does not take. It keeps what it had of them, and the rest is written. */
   readonly heldBack: readonly EntityDefinition[]
+  /** Those that can do something only a newer maker knows. They are written as they are. */
+  readonly ofNewer: readonly EntityDefinition[]
 }
 
 /**
@@ -230,13 +233,15 @@ export interface ProjectWrite {
  */
 export function writeProjectData(io: ProjectStoreIo, projectPath: string, data: GameProjectData): ProjectWrite {
   const library = data.entityLibrary ?? []
-  const heldBack = library.filter((def) => GameProjectFormat.entityError(def) !== null)
+  const wrong = library.filter((def) => GameProjectFormat.entityError(def) !== null)
+  const ofNewer = wrong.filter(isOfNewerMaker)
+  const heldBack = wrong.filter((def) => !ofNewer.includes(def))
   try {
     const saveable = heldBack.length > 0 ? withSavedVersions(io, projectPath, data, heldBack) : data
-    return { written: io.writeText(projectPath, GameProjectFormat.serialize(saveable)), heldBack }
+    return { written: io.writeText(projectPath, GameProjectFormat.serialize(saveable)), heldBack, ofNewer }
   } catch (err) {
     console.warn('[ProjectStore] Failed to persist project:', err)
-    return { written: false, heldBack: [] }
+    return { written: false, heldBack: [], ofNewer: [] }
   }
 }
 

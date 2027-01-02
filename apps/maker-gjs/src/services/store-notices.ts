@@ -55,6 +55,7 @@ export class StoreNotices {
         else toasts.showNotice(text)
         break
       case 'files-left-out':
+      case 'of-newer-maker':
       case 'tiles-kept':
       case 'sheet-kept':
       case 'sheet-back':

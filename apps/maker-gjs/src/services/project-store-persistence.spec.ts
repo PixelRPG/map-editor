@@ -99,6 +99,7 @@ export default async () => {
       expect(writeProjectData(io, '/tmp/proj/game-project.json', projectData())).toStrictEqual({
         written: true,
         heldBack: [],
+        ofNewer: [],
       })
       expect(io.writes).toHaveLength(1)
       expect(io.writes[0].path).toBe('/tmp/proj/game-project.json')

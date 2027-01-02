@@ -91,6 +91,24 @@ export default async () => {
       expect(() => GameProjectFormat.validate(project)).toThrow(/unregistered component type "fancy"/)
     })
 
+    await it('opens and saves one of a newer maker as it is', async () => {
+      const weird = { id: 'weird', name: 'Weird', components: [{ type: 'fancy', n: 1 }] }
+      const states = [{ id: 's', components: [{ type: 'fancy', n: 2 }] }]
+      for (const entry of [weird, { ...weird, components: [], states }]) {
+        const text = GameProjectFormat.serialize(makeProject({ entityLibrary: [entry] }))
+        expect(GameProjectFormat.open(text).entityLibrary).toStrictEqual([entry])
+      }
+    })
+
+    await it('saves none that has another fault as well, or a type no maker has', async () => {
+      const fancy = { type: 'fancy' }
+      const wrong = { type: 'shop', stock: 'x' }
+      for (const components of [[fancy, wrong], [wrong], [fancy, { type: 'constructor' }]]) {
+        const project = makeProject({ entityLibrary: [{ id: 'weird', name: 'Weird', components }] })
+        expect(() => GameProjectFormat.serialize(project)).toThrow(/Invalid entity definition at entityLibrary\[0\]/)
+      }
+    })
+
     await it('rejects duplicate library ids', async () => {
       const project = makeProject({
         entityLibrary: [

@@ -120,7 +120,7 @@ export default async () => {
         const paths = Object.keys(newer)
         const dir = put(newer)
         const unread: string[] = []
-        expect(await openAndSave(dir, unread)).toStrictEqual([])
+        expect(await openAndSave(dir, unread)).toStrictEqual(['of-newer-maker'])
         expect(unread).toStrictEqual(['hills', 'cave', 'Sky', 'Pond', 'Jukebox', chestName(newer), '', ''])
         const written = read(dir, paths)
         expect(changedPaths(newer, written)).toStrictEqual(RENAMED)

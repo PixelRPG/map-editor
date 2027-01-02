@@ -17,6 +17,7 @@ import {
 import { MAX_PICTURE_SIDE } from '../services/received-file.ts'
 import { type GameMarks, gameMarksIn, lacksIn, lacksOf } from './game-marks.ts'
 import { projectWordIn, sheetWordIn } from './game-words.ts'
+import { gameMark } from './marks.ts'
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 const ANN = { id: 'ann', name: 'Ann', components: [{ type: 'collision' }] } as unknown as EntityDefinition
@@ -70,6 +71,13 @@ export default async () => {
       expect(whole && 'whole' in whole && whole.whole.entityLibrary).toStrictEqual([ANN])
     })
 
+    await it('brings somebody with a component of a newer app, so that both have the same game', async () => {
+      const newer = { ...ANN, components: [...ANN.components, { type: 'made-up', n: 1 }] }
+      expect(projectWordIn(over({ edits: [upsert(newer)] }))).toStrictEqual({ edits: [upsert(newer)] })
+      const word = projectWordIn(over({ whole: { ...PROJECT, entityLibrary: [newer] } }))
+      expect(word && 'whole' in word && gameMark(word.whole)).toBe(gameMark({ ...PROJECT, entityLibrary: [newer] }))
+    })
+
     await it('brings a whole game with an item that is gone from it, which no file of a game may have', async () => {
       const items = [PEAR, { ...PEAR, id: 'plum', isGone: true }]
       const word = projectWordIn(over({ whole: { ...PROJECT, items } }))
@@ -84,7 +92,7 @@ export default async () => {
       const broken = [
         upsert({ ...ANN, id: 7 }),
         upsert({ ...ANN, components: 'x' }),
-        upsert({ ...ANN, components: [{ type: 'made-up' }] }),
+        upsert({ ...ANN, components: [{ type: 'made-up' }, { type: 'shop', stock: 'x' }] }),
         upsert(null),
         { kind: ENTITY_REMOVE_KIND, payload: { entityId: '' } },
         { kind: ITEM_UPSERT_KIND, payload: { item: { name: 'no id' } } },

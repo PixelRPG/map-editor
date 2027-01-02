@@ -9,6 +9,7 @@ import {
   applyGameSystemsSet,
   applyLanguagesSet,
   applyUiSet,
+  isOfNewerMaker,
   isPlainFilename,
   applyMoreHeroesSet,
   applyPlayerSet,
@@ -479,6 +480,7 @@ export class ProjectStore {
       this._persistProject()
     }
     this._events.emit('project-changed', project)
+    this._sayOfNewer((project?.resource.data?.entityLibrary ?? []).filter(isOfNewerMaker))
     // (Re)evaluate sink registration: on the joiner the session attaches
     // (setCollabSession) BEFORE the snapshot project finishes loading, so
     // the sinks must be (re)registered here once a project is present —
@@ -1853,7 +1855,7 @@ export class ProjectStore {
   private _persistProject(): void {
     const resource = this.resource
     if (!resource?.data) return
-    const { written, heldBack } = writeProjectData(this.io, resource.path, resource.data)
+    const { written, heldBack, ofNewer } = writeProjectData(this.io, resource.path, resource.data)
     const [first] = heldBack
     const before = this._unsaved
     this._unsaved = !written
@@ -1863,6 +1865,17 @@ export class ProjectStore {
         : null
     const isNew = before?.kind !== this._unsaved?.kind || entityOf(before) !== entityOf(this._unsaved)
     if (this._unsaved && isNew) this._events.emit('notice', this._unsaved)
+    this._sayOfNewer(ofNewer)
+  }
+
+  /** The files of the games it was said of, once each as long as the app runs. */
+  private readonly _saidOfNewer = new Set<string>()
+
+  private _sayOfNewer(entities: readonly EntityDefinition[]): void {
+    const path = this.resource?.path
+    if (path === undefined || entities.length === 0 || this._saidOfNewer.has(path)) return
+    this._saidOfNewer.add(path)
+    this._events.emit('notice', { kind: 'of-newer-maker', names: entities.map(({ name }) => name) })
   }
 
   private _unsaved: ProjectSaveNotice | null = null

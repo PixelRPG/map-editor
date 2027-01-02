@@ -389,6 +389,12 @@ msgid_plural "%d of them not in this list"
 msgstr[0] "%d davon nicht in dieser Liste"
 msgstr[1] "%d davon nicht in dieser Liste"
 
+#, javascript-format
+msgid "%d of your people and things can do something that only a newer Maker knows. It all stays in your game."
+msgid_plural "%d of your people and things can do something that only a newer Maker knows. It all stays in your game."
+msgstr[0] "%d deiner Figuren und Dinge kann etwas, das erst ein neuerer Maker kennt. Das bleibt alles in deinem Spiel."
+msgstr[1] "%d deiner Figuren und Dinge können etwas, das erst ein neuerer Maker kennt. Das bleibt alles in deinem Spiel."
+
 #. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
 #, javascript-format
 msgid "%d out of reach"
@@ -11464,6 +11470,11 @@ msgstr "„%s“ kann man jetzt tragen, an allen %d Stellen"
 #, javascript-format
 msgid "“%s” can be carried once it is open or used"
 msgstr "„%s“ kann man tragen, sobald es offen oder benutzt ist"
+
+#. Translators: %s is a person or a thing in the game, like “Granny”.
+#, javascript-format
+msgid "“%s” can do something that only a newer Maker knows. It all stays in your game."
+msgstr "„%s“ kann etwas, das erst ein neuerer Maker kennt. Das bleibt alles in deinem Spiel."
 
 #, javascript-format
 msgid "“%s” cannot be beaten"

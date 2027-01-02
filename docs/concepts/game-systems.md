@@ -136,12 +136,12 @@ What a scene that looks on may say on the event bus is where its own hero is and
 
 ## Off means dormant, never destructive
 
-The most important line here: **disabled data is preserved and inert; unknown data is rejected.** Merging the two either makes a typo silent or makes a switch destructive.
+The most important line here: **disabled data is preserved and inert; unknown data is named as an error.** Merging the two either makes a typo silent or makes a switch destructive.
 
 | Situation | Behaviour |
 |---|---|
 | Component of a **known but disabled** system | `validateEntityDefinitionDetailed` returns it in `dormant`, not `errors`; the spawn pipeline skips its `build`; its fields are not validated (an incomplete dormant component must not block a spawn); the components editor renders no inspector but **never rewrites the data**. |
-| Component **no system knows** | The existing loud failure in `entity/validate.ts` is unchanged. This is the guard for typos. |
+| Component **no system knows** | A loud failure in `entity/validate.ts`, and in `validate` / `deserialize` of the project, which check the games we ship: the guard for typos. In a game somebody builds or opens it is the work of a newer maker ([old games](old-games.md#an-entity-of-a-newer-maker)). |
 | Project naming a **game system this build does not have** | `GameProjectFormat.validate` reports it (`unknownGameSystemIds`) and the project still opens, with that system's components dormant. A template made in a newer editor must open. |
 | A peer that predates a system | Ignores the unknown `__project/*` kind and keeps editing as if the system were off — which *is* the dormant behaviour, so nothing diverges beyond "that peer sees fewer rows". |
 

@@ -51,6 +51,19 @@ export default async () => {
       expect(did).toStrictEqual(['open shop', 'paint plum'])
     })
 
+    await it('names who needs a newer Maker, and counts them when they are several', async () => {
+      const { store, said } = setUp()
+      store.say({ kind: 'of-newer-maker', names: ['Granny $&'] })
+      store.say({ kind: 'of-newer-maker', names: ['Granny', 'Robot'] })
+      expect(said.map(({ how, text }) => [how, text])).toStrictEqual([
+        ['notice', '“Granny $&” can do something that only a newer Maker knows. It all stays in your game.'],
+        [
+          'notice',
+          '2 of your people and things can do something that only a newer Maker knows. It all stays in your game.',
+        ],
+      ])
+    })
+
     await it('is said again when saving again did not help', async () => {
       const { store, said, did } = setUp()
       store.unsaved = { kind: 'project-save-failed' }
