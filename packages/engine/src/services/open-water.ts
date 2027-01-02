@@ -14,12 +14,18 @@ export type OpenWater = 'open' | 'walled'
 /**
  * The water something falls into that is thrown there, be it a wall or not; `null` = none. Water under a
  * bridge is none, nor is it where a rock lies on it that says nothing of what it is. A thing whose
- * picture is water is a hole in all that is painted below it.
+ * picture is water is a hole in all that is painted below it. `placed` is what is on the tile, for
+ * whoever knows it already.
  */
-export function openWaterAt(scene: Scene, map: MapResource, tile: TileCoord): OpenWater | null {
+export function openWaterAt(
+  scene: Scene,
+  map: MapResource,
+  tile: TileCoord,
+  placed?: readonly Entity[],
+): OpenWater | null {
   const { tileX, tileY } = tile
   if (!isOnMap(map, tileX, tileY)) return null
-  if (picturedOn(scene, tile).some((thing) => isWaterThing(map, thing))) return 'walled'
+  if ((placed ?? picturedOn(scene, tile)).some((thing) => isWaterThing(map, thing))) return 'walled'
   for (const { spriteSetId, spriteId, solid, plane } of picturesAt(map, tileX, tileY)) {
     // One walks and throws below it.
     if (plane === 'overlay') continue
@@ -35,8 +41,7 @@ export function openWaterAt(scene: Scene, map: MapResource, tile: TileCoord): Op
   return null
 }
 
-export const isOpenWater = (scene: Scene, map: MapResource, tile: TileCoord): boolean =>
-  openWaterAt(scene, map, tile) !== null
+export const isOpenWater = (...asked: Parameters<typeof openWaterAt>): boolean => openWaterAt(...asked) !== null
 
 /** Whether what one sees of `thing` is a tile of water, like the gap in a bridge. */
 export function isWaterThing(map: MapResource, thing: Entity): boolean {

@@ -14,7 +14,7 @@ import { moveFigure } from './figure-layers.ts'
 import { standingOf } from './heroes.ts'
 import { layerById, placementById } from './map-lookup.ts'
 import { rememberTile } from './moved-things.ts'
-import { groundFor, placeFor, SET_DOWN_REACH } from './set-down.ts'
+import { type GroundFor, groundFor, placeFor, SET_DOWN_REACH } from './set-down.ts'
 import { type Flight, flownAfter, type ThrowGoal, throwGoal } from './throw-way.ts'
 import { depthMap } from './tile-cover.ts'
 
@@ -38,10 +38,11 @@ export function notePlace(scene: Scene, map: MapResource, hero: Actor): void {
   const carries = hero.get(CarriesComponent)
   if (!carries) return
   const from = standingOf(hero)
-  const near = placeFor(scene, map, carries.thing, from)
+  const ground = groundFor(scene, map, carries.thing)
+  const near = placeFor(ground, from)
   carries.isInReach = near !== null
-  carries.canBeThrown = throwGoal(scene, map, carries.thing, from) !== null
-  carries.place = near ?? placeFarOff(scene, map, carries.thing, from) ?? carries.place
+  carries.canBeThrown = throwGoal(ground, from) !== null
+  carries.place = near ?? placeFarOff(ground, from) ?? carries.place
   const id = carries.thing.get(PlacementIdComponent)?.id
   if (id) rememberTile(scene, map, id, carries.place)
 }
@@ -88,7 +89,8 @@ export function comeDown(scene: Scene, map: MapResource, thing: Actor, flight: F
   if (!at) return
   const { from, goal } = flight
   const most = Math.floor(goal.steps * flownAfter(ageMs, goal.steps))
-  const place = throwGoal(scene, map, thing, from, { most, intoWater: false }) ?? placeFor(scene, map, thing, from)
+  const ground = groundFor(scene, map, thing)
+  const place = throwGoal(ground, from, { most, intoWater: false }) ?? placeFor(ground, from)
   if (place && (place.tileX !== at.tileX || place.tileY !== at.tileY)) bringTo(scene, map, thing, place, at.layerId)
 }
 
@@ -103,8 +105,9 @@ export function moveAside(scene: Scene, map: MapResource, tile: TileCoord, way: 
     const id = thing.get(PlacementIdComponent)?.id
     if (!at || !id) continue
     const from: Stance = { ...tile, facing: 'right' }
-    const wish = { keepsOff: [tile, ...way] }
-    const place = placeFor(scene, map, thing, from, wish) ?? placeFarOff(scene, map, thing, from, wish.keepsOff)
+    const keepsOff = [tile, ...way]
+    const ground = groundFor(scene, map, thing)
+    const place = placeFor(ground, from, { keepsOff }) ?? placeFarOff(ground, from, keepsOff)
     if (!place) continue
     bringTo(scene, map, thing, place, at.layerId)
     hasMoved = true
@@ -130,22 +133,18 @@ function carriableOn(scene: Scene, { tileX, tileY }: TileCoord): Actor[] {
  * Only for when it has to go somewhere: anywhere one gets to from there, else home. Where something
  * or somebody is at home meanwhile, it goes beside that, to the nearest free tile.
  */
-function placeFarOff(
-  scene: Scene,
-  map: MapResource,
-  thing: Entity,
-  from: Stance,
-  keepsOff: readonly TileCoord[] = [],
-): TileCoord | null {
+function placeFarOff(ground: GroundFor, from: Stance, keepsOff: readonly TileCoord[] = []): TileCoord | null {
+  const { map, thing, isFree } = ground
   const { columns = 0, rows = 0 } = map.mapData ?? {}
   const wish = { reach: Math.max(columns * rows, SET_DOWN_REACH), keepsOff }
-  const found = placeFor(scene, map, thing, from, wish)
+  const found = placeFor(ground, from, wish)
   if (found) return found
   const home = placementById(map.mapData, thing.get(PlacementIdComponent)?.id)
   if (!home) return null
   const { tileX, tileY } = home
-  if (groundFor(scene, map, thing, keepsOff).isFree(home)) return { tileX, tileY }
-  return placeFor(scene, map, thing, { tileX, tileY, facing: 'down' }, wish)
+  const isNeeded = keepsOff.some((tile) => tile.tileX === tileX && tile.tileY === tileY)
+  if (isFree(home) && !isNeeded) return { tileX, tileY }
+  return placeFor(ground, { tileX, tileY, facing: 'down' }, wish)
 }
 
 /** `thing` is on that tile from now on, whether it was on another one before or over a head. */

@@ -12,6 +12,7 @@ import { actorFoot, type TileCoord } from './actor-tile.ts'
 import { carriedBy } from './carrying.ts'
 import { type CounterPlace, counterGroundOf, placesOverCounter } from './counter.ts'
 import type { FootBox } from './round-corner.ts'
+import { groundFor } from './set-down.ts'
 import { facingWaterBeside, facingWaterToward, stancesToThrowInto } from './throw-stance.ts'
 import { isWaterToSwim } from './tile-entry.ts'
 import { triggerAt } from './trigger-at.ts'
@@ -90,9 +91,10 @@ function planThrow(scene: Scene, map: MapResource, { hero, walk, thing, isDoor }
   const { goal } = walk
   const from = wayOf(map, hero)
   const here = tileOfFeet(from)
-  const stances = stancesToThrowInto(scene, map, thing, goal)
+  const ground = groundFor(scene, map, thing)
+  const stances = stancesToThrowInto(ground, goal)
   const facingAt = (at: TileCoord) => stances.find((one) => isSame(one, at))?.facing
-  const facing = facingAt(here) ?? facingWaterBeside(scene, map, thing, here, goal)
+  const facing = facingAt(here) ?? facingWaterBeside(ground, here, goal)
   const way: Way = facing
     ? { corners: [], end: here, arrives: true }
     : findWay({
@@ -101,7 +103,7 @@ function planThrow(scene: Scene, map: MapResource, { hero, walk, thing, isDoor }
         asWell: stances,
         isAvoided: (tileX, tileY) => isDoor(tileX, tileY) || isWaterToSwim(map, tileX, tileY),
       })
-  walk.throwFacing = facing ?? facingAt(way.end) ?? facingWaterToward(scene, map, thing, way.end, goal)
+  walk.throwFacing = facing ?? facingAt(way.end) ?? facingWaterToward(ground, way.end, goal)
   takeWay(walk, from, way)
   return way.end
 }

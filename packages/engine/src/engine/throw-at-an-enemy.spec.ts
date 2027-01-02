@@ -17,6 +17,7 @@ import {
 } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { carriedBy } from '../services/carrying.ts'
+import { groundFor } from '../services/set-down.ts'
 import { throwGoal } from '../services/throw-way.ts'
 import { ACTION_PROMPT_SLOT } from '../systems/action-prompt.system.ts'
 import { STARS_MS } from '../systems/thrown-hit.system.ts'
@@ -253,7 +254,7 @@ export default async () => {
       const aims = () => {
         const thing = carriedBy(game.heroOf(ME))
         const from = { tileX: 2, tileY: 5, facing: 'right' } as const
-        return thing && throwGoal(game.scene(), game.scene().mapResource, thing, from)
+        return thing && throwGoal(groundFor(game.scene(), game.scene().mapResource, thing), from)
       }
       expect(aims()).toStrictEqual({ tileX: 4, tileY: 5, steps: 3, aim: { tileX: 5, tileY: 5 } })
       game.wolf().addComponent(new CompanionComponent(home, 'Wolf', 0, { tileX: 5, tileY: 5 }, ME))

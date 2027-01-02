@@ -4,6 +4,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { isLiftable } from './action-word.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { awayTillNextVisit } from './away-things.ts'
+import { isOpenWater } from './open-water.ts'
 
 /**
  * What becomes of a thing that is thrown into water: it goes under and is at home again on the next
@@ -11,6 +12,14 @@ import { awayTillNextVisit } from './away-things.ts'
  */
 export const WATER_ENDS = ['sinks', 'drifts'] as const
 export type WaterEnd = (typeof WATER_ENDS)[number]
+
+/** The tile something is thrown at that is not where it lands: that of an enemy, or water. */
+export interface ThrowAim extends TileCoord {
+  /** It is water, and that becomes of the thing there. */
+  readonly into?: WaterEnd
+}
+
+export type WaterAim = Required<ThrowAim>
 
 /** So long something that swims stays where it fell, and so long it takes for a tile after that. */
 export const BOBS_MS = 400
@@ -27,6 +36,14 @@ export function endInWater(thing: Entity): WaterEnd {
   const states = thing.get(EntityStatesComponent)?.states ?? []
   const isPlain = isLiftable(thing) && states.every(({ components }) => components.every(({ type }) => PLAIN.has(type)))
   return isPlain ? 'sinks' : 'drifts'
+}
+
+/**
+ * What becomes of a thing that comes down at `aim`; `null` = it is no water, or somebody who builds has
+ * painted it away meanwhile.
+ */
+export function endAt(scene: Scene, map: MapResource, aim: ThrowAim | undefined): WaterEnd | null {
+  return aim?.into && isOpenWater(scene, map, aim) ? aim.into : null
 }
 
 /** So long something that fell on `from` swims till it is at `to`. */

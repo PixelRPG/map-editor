@@ -7,7 +7,7 @@ import { carriedBy } from './carrying.ts'
 import { standingOf } from './heroes.ts'
 import { openWaterAt } from './open-water.ts'
 import { liftedByOther } from './other-button.ts'
-import { placeFor } from './set-down.ts'
+import { type GroundFor, groundFor, placeFor } from './set-down.ts'
 import { type ThrowGoal, throwGoal } from './throw-way.ts'
 import { adjacentTile } from './trigger-at.ts'
 
@@ -53,20 +53,21 @@ export function loadByAction(
     return thing ? { does: 'lift', thing } : null
   }
   if (uses.length > 0) return null
-  const goal = throwGoal(scene, map, carried, stance)
-  return goal ? { does: 'throw', thing: carried, goal } : putsDown(scene, map, carried, stance)
+  const ground = groundFor(scene, map, carried)
+  const goal = throwGoal(ground, stance)
+  return goal ? { does: 'throw', thing: carried, goal } : putsDown(ground, carried, stance)
 }
 
 /** The same for the other button: it puts down gently, or lifts what the action button only reads out. */
 export function loadByOther(scene: Scene, map: MapResource, hero: Actor): PressedLoad | null {
   const carried = carriedBy(hero)
-  if (carried) return putsDown(scene, map, carried, standingOf(hero))
+  if (carried) return putsDown(groundFor(scene, map, carried), carried, standingOf(hero))
   const thing = liftedByOther(scene, map, hero)
   return thing && { does: 'lift', thing }
 }
 
-function putsDown(scene: Scene, map: MapResource, thing: Actor, stance: Stance): PressedLoad | null {
-  const place = placeFor(scene, map, thing, stance)
+function putsDown(ground: GroundFor, thing: Actor, stance: Stance): PressedLoad | null {
+  const place = placeFor(ground, stance)
   return place && { does: 'put-down', thing, place }
 }
 
@@ -74,5 +75,5 @@ function putsDown(scene: Scene, map: MapResource, thing: Actor, stance: Stance):
 function isThrownIn(scene: Scene, map: MapResource, stance: Stance, carried: Entity): boolean {
   const ahead = adjacentTile(stance.tileX, stance.tileY, stance.facing)
   if (openWaterAt(scene, map, ahead) !== 'walled') return false
-  return throwGoal(scene, map, carried, stance, { most: 1 })?.into !== undefined
+  return throwGoal(groundFor(scene, map, carried), stance, { most: 1 })?.aim?.into !== undefined
 }

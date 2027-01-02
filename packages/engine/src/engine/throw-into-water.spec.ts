@@ -13,7 +13,7 @@ import { SessionState } from '../utils/session-state.ts'
 import { carryField, note, pot, stone } from './carry-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 import { later, SECOND } from './seated-rig.ts'
-import { type Field, ME, type Tile } from './two-heroes-rig.ts'
+import { type Field, ME, type Tile, tileOf } from './two-heroes-rig.ts'
 
 type Ground = Partial<Field> & { readonly from?: Tile }
 type Make = (id: string, at: Tile) => NonNullable<Field['things']>[number]
@@ -30,6 +30,20 @@ const SPOT = (at: Tile) => ({
     { type: 'actions', actions: [] },
   ],
 })
+
+const WOLF = (at: Tile) => ({
+  id: 'wolf',
+  at,
+  components: [
+    { type: 'movement', tilesPerSec: 2 },
+    { type: 'stats', maxHp: 3 },
+    { type: 'hurtbox' },
+    { type: 'collision' },
+    { type: 'hostile', behaviour: 'stationary', aggroTiles: 1, contactDamage: 0, respawn: false },
+  ],
+})
+/** It would break on the ground, and has something to say. */
+const tablet: Make = (id, at) => pot(id, at, { type: 'dialogue', lines: ['Mind the geese'] })
 
 /** Somebody at (3, 5) with a thing over the head looks along their row, in which all is water from column 5 on. */
 async function thrower(
@@ -51,7 +65,7 @@ async function thrower(
   game.engine.events.on(EngineEvent.THING_BROKE, ({ placementId }) => void broke.push(placementId))
   const take = () => {
     game.stand(ME, [2, 3], 'up')
-    if (make === note) game.putDown(ME)
+    if (make === note || make === tablet) game.putDown(ME)
     else game.use(ME)
     expect(game.carried(ME)).toBe('thing')
     game.stand(ME, from, 'right')
@@ -150,18 +164,7 @@ export default async () => {
     })
 
     await it('hits an enemy in the way, as over land, and lies on dry ground then', async () => {
-      const wolf = {
-        id: 'wolf',
-        at: [5, 5] as Tile,
-        components: [
-          { type: 'movement', tilesPerSec: 2 },
-          { type: 'stats', maxHp: 3 },
-          { type: 'hurtbox' },
-          { type: 'collision' },
-          { type: 'hostile', behaviour: 'stationary', aggroTiles: 1, contactDamage: 0, respawn: false },
-        ],
-      }
-      const game = await thrower({ things: [wolf] })
+      const game = await thrower({ things: [WOLF([5, 5])] })
       const hits: string[] = []
       game.engine.events.on(EngineEvent.THING_HIT, ({ placementId }) => void hits.push(placementId))
       game.use(ME)
@@ -328,6 +331,21 @@ export default async () => {
       const hit = { playerId: ME, placementId: 'thing', target: { placementId: 'wolf' }, hit: 'heart' } as const
       game.engine.mapEvents?.emit(EngineEvent.THING_HIT, hit)
       expect([game.thing('thing')?.graphics.isVisible, game.at()]).toStrictEqual([true, [4, 5]])
+    })
+
+    await it('hits nobody who wades there while it swims, and does not break', async () => {
+      const game = await thrower({ isDeep: false, things: [WOLF([9, 1])] }, tablet)
+      const hits: string[] = []
+      game.engine.events.on(EngineEvent.THING_HIT, ({ placementId }) => void hits.push(placementId))
+      game.use(ME)
+      game.fallsIn()
+      game.frame()
+      const wolf = game.thing('wolf') as Actor
+      standOn(game.scene().mapResource, wolf, { tileX: 6, tileY: 5 }, 'ground')
+      game.frame(5)
+      expect(tileOf(wolf)).toStrictEqual([6, 5])
+      game.frame(ALL_OVER)
+      expect([hits, game.broke, game.at()]).toStrictEqual([[], [], [4, 5]])
     })
 
     await it('comes ashore beside whoever stands there meanwhile, and beside another thing', async () => {

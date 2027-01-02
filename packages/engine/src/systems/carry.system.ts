@@ -26,16 +26,33 @@ import type { Stance } from '../services/actor-tile.ts'
 import { bodyName } from '../services/body-name.ts'
 import { carriedBy, comeDown, lift, moveAside, notePlace, putDown, putDownOn, throwTo } from '../services/carrying.ts'
 import { whoGoes } from '../services/door-taken.ts'
-import { driftMs, sink, type WaterEnd } from '../services/into-water.ts'
+import { endAt, sink } from '../services/into-water.ts'
 import { heroesIn, heroOf, standingHeroes, tileStoodOn } from '../services/heroes.ts'
-import { isOpenWater } from '../services/open-water.ts'
 import { loadByAction, loadByOther, type PressedLoad } from '../services/press.ts'
 import { isWorldAlive, whenWorldTurns } from '../services/runtime-mode.ts'
-import { type Flight, flownAfter, landsAfterMs, type ThrowGoal, whoIsHit, wordsOf } from '../services/throw-way.ts'
+import {
+  type Flight,
+  flownAfter,
+  landsAfterMs,
+  restsAfterMs,
+  type ThrowGoal,
+  whoIsHit,
+  wordsOf,
+} from '../services/throw-way.ts'
 import { isWaterToSwim } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+/** A thing at the end of its flight. */
+interface Landing {
+  readonly flight: Flight
+  readonly ageMs: number
+  /** Whom it met in the air. */
+  readonly target: Actor | null
+  /** It fell into water. */
+  readonly isSoft: boolean
+}
 
 /**
  * Lifts a thing, throws it, and puts it down again.
@@ -153,7 +170,7 @@ export class CarrySystem extends System {
     const { scene } = this
     this.answered = null
     if (!scene || !isWorldAlive(scene)) return
-    this.land(scene, elapsedMs)
+    for (const thing of (this.flying?.entities.slice() ?? []) as Actor[]) this.flyOn(scene, thing, elapsedMs)
     if (this.hasArrived) this.makeRoomForArrivals(scene)
     for (const hero of heroesIn(scene))
       if (this.pressesOther(hero)) this.move(scene, hero, loadByOther(scene, this.mapResource, hero))
@@ -178,37 +195,35 @@ export class CarrySystem extends System {
     if (hero) lift(scene, this.mapResource, hero, thing)
   }
 
-  private land(scene: Scene, elapsedMs: number): void {
-    for (const thing of this.flying?.entities.slice() ?? []) {
-      const flies = thing.get(FliesComponent)
-      const { flight, ageMs: before } = flies
-      flies.ageMs = before === null ? 0 : before + elapsedMs
-      const { ageMs } = flies
-      const { steps, aim } = flight.goal
-      const flown = [flownAfter(before ?? 0, steps), flownAfter(ageMs, steps)] as const
-      const landsMs = landsAfterMs(flight.goal)
-      const isInAir = before !== null && before < landsMs
-      const target = isInAir ? whoIsHit(scene, this.mapResource, thing, flight, flown) : null
-      if (!target && ageMs < landsMs) continue
-      const end = target ? null : this.endInWater(scene, flight)
-      // Nobody can lift it while it swims.
-      if (end === 'drifts' && aim && ageMs < landsMs + driftMs(aim, flight.goal)) continue
-      thing.removeComponent(FliesComponent, true)
-      this.isStale = true
-      if (end === 'sinks') {
-        sink(scene, this.mapResource, thing as Actor)
-        continue
-      }
-      if (target || aim) comeDown(scene, this.mapResource, thing as Actor, flight, ageMs)
-      if (target) this.sayHit(thing, target, flight.thrownBy)
-      // Whoever hears of a hit may take it out of the world. Water is soft.
-      if (!end && thing.isActive && thing.get(CarriableComponent)?.breaks) breakApart(scene, this.game, thing as Actor)
-    }
+  private flyOn(scene: Scene, thing: Actor, elapsedMs: number): void {
+    const flies = thing.get(FliesComponent)
+    if (!flies) return
+    const { flight, ageMs: before } = flies
+    flies.ageMs = before === null ? 0 : before + elapsedMs
+    const target = before === null ? null : this.whoIsMet(scene, thing, flight, [before, flies.ageMs])
+    if (!target && flies.ageMs < landsAfterMs(flight.goal)) return
+    const end = target ? null : endAt(scene, this.mapResource, flight.goal.aim)
+    if (!target && flies.ageMs < restsAfterMs(flight.goal, end)) return
+    thing.removeComponent(FliesComponent, true)
+    this.isStale = true
+    if (end === 'sinks') sink(scene, this.mapResource, thing)
+    else this.land(scene, thing, { flight, ageMs: flies.ageMs, target, isSoft: end !== null })
   }
 
-  /** Somebody who builds may have painted the water away while it flew. */
-  private endInWater(scene: Scene, { goal: { aim, into } }: Flight): WaterEnd | null {
-    return into && aim && isOpenWater(scene, this.mapResource, aim) ? into : null
+  private whoIsMet(scene: Scene, thing: Actor, flight: Flight, [before, now]: readonly [number, number]): Actor | null {
+    const { goal } = flight
+    if (before >= landsAfterMs(goal)) return null
+    return whoIsHit(scene, this.mapResource, thing, flight, [
+      flownAfter(before, goal.steps),
+      flownAfter(now, goal.steps),
+    ])
+  }
+
+  private land(scene: Scene, thing: Actor, { flight, ageMs, target, isSoft }: Landing): void {
+    if (target || flight.goal.aim) comeDown(scene, this.mapResource, thing, flight, ageMs)
+    if (target) this.sayHit(thing, target, flight.thrownBy)
+    // Whoever hears of a hit may take it out of the world.
+    if (!isSoft && thing.isActive && thing.get(CarriableComponent)?.breaks) breakApart(scene, this.game, thing)
   }
 
   private sayHit(thing: Entity, enemy: Entity, playerId: string): void {

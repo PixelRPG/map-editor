@@ -7,7 +7,7 @@ import { actorSpawnPosition, type Stance, type TileCoord } from '../services/act
 import { carriedBy } from '../services/carrying.ts'
 import { standingOf } from '../services/heroes.ts'
 import { loadByAction, loadByOther, type PressedLoad } from '../services/press.ts'
-import { placeFor } from '../services/set-down.ts'
+import { groundFor, placeFor } from '../services/set-down.ts'
 import { type ThrowGoal, throwGoal, wordsOf } from '../services/throw-way.ts'
 import { EngineEvent } from '../types/index.ts'
 import type { LedScene, LedWorld } from './led-scene.ts'
@@ -155,8 +155,9 @@ export class OwnLoad {
     const key = led.keyOf(thing)
     const at = placeOfThing(thing, key)
     if (key === undefined || !at || this.isTaken(key)) return
-    const isInReach = placeFor(led.scene, world.mapResource, thing, stance) !== null
-    const canBeThrown = throwGoal(led.scene, world.mapResource, thing, stance) !== null
+    const ground = groundFor(led.scene, world.mapResource, thing)
+    const isInReach = placeFor(ground, stance) !== null
+    const canBeThrown = throwGoal(ground, stance) !== null
     this.expect(at, { key, isInReach, canBeThrown })
   }
 

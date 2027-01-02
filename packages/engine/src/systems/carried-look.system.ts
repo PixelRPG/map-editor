@@ -14,7 +14,8 @@ import { insideOf } from '../services/placed-picture.ts'
 import { raisedHands } from '../services/raised-hands.ts'
 import { isWorldAlive } from '../services/runtime-mode.ts'
 import { HOP_PX, type SeenWay, stepOf, wayFrom } from '../services/seen-way.ts'
-import { ThingsOnTheWay, type Thrown } from '../services/things-on-the-way.ts'
+import { ThingsOnTheWay } from '../services/things-on-the-way.ts'
+import { type SeenThrow, throwIn } from '../services/throw-way.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -44,7 +45,7 @@ export class CarriedLookSystem extends System {
   private lying: Query<typeof CarriableComponent | typeof TileTransformComponent> | null = null
   private readonly held = new Map<Actor, Held>()
   /** Thrown, and still seen over the head it was thrown from. */
-  private readonly thrown = new Map<Actor, Thrown>()
+  private readonly thrown = new Map<Actor, SeenThrow>()
   private onTheWay: ThingsOnTheWay | null = null
   private readonly subscriptions = new SubscriptionScope()
   private frame = 0
@@ -65,13 +66,13 @@ export class CarriedLookSystem extends System {
     this.carriers = world.queryManager.createQuery([PlayerComponent, CarriesComponent])
     this.lying = world.queryManager.createQuery([CarriableComponent, TileTransformComponent])
     this.subscriptions.add(
-      this.events.on(EngineEvent.THING_THROWN, ({ playerId, placementId, steps, aim, into }) => {
+      this.events.on(EngineEvent.THING_THROWN, ({ playerId, placementId, ...words }) => {
         const hero = heroOf(scene, playerId)
         const thing = bodyOf(scene, { placementId })
         if (!hero || !thing) return
-        if (this.held.get(hero)?.thing === thing) this.thrown.set(hero, { steps, aim, into })
+        if (this.held.get(hero)?.thing === thing) this.thrown.set(hero, throwIn(words))
         // Another device may hear of the throw after it has seen the thing on its new tile.
-        else onTheWay.throwFrom(hero, thing, { steps, aim, into })
+        else onTheWay.throwFrom(hero, thing, throwIn(words))
       }),
       this.events.on(EngineEvent.THING_HIT, ({ playerId, placementId }) => {
         const thing = bodyOf(scene, { placementId })

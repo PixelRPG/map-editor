@@ -5,8 +5,8 @@ import { ThrowTargetComponent } from '../components/throw-target.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint, type Stance, type TileCoord } from './actor-tile.ts'
 import { isHeroOn } from './heroes.ts'
-import { endInWater, type WaterEnd } from './into-water.ts'
-import { groundFor, placeFor } from './set-down.ts'
+import { driftMs, endInWater, type ThrowAim, type WaterEnd } from './into-water.ts'
+import { type GroundFor, placeFor } from './set-down.ts'
 import { adjacentTile } from './trigger-at.ts'
 
 /** So many tiles a thing flies at most. */
@@ -26,13 +26,28 @@ export interface ThrowGoal extends TileCoord {
    * The tile of an enemy it flies at, or the water it falls into. It lands before that, or beside whoever
    * throws where there is no tile between.
    */
+  readonly aim?: ThrowAim
+}
+
+/** All one has to know of a throw to see it. */
+export type SeenThrow = Pick<ThrowGoal, 'steps' | 'aim'>
+
+/** The same as it is said in `THING_THROWN`, also to other devices. */
+export interface ThrowWords {
+  readonly steps: number
   readonly aim?: TileCoord
-  /** It flies into water at `aim`, and that becomes of it there. */
   readonly into?: WaterEnd
 }
 
-/** What the others are told of a throw to `goal`. */
-export const wordsOf = ({ steps, aim, into }: ThrowGoal) => ({ steps, ...(aim && { aim }), ...(into && { into }) })
+export function wordsOf({ steps, aim }: SeenThrow): ThrowWords {
+  if (!aim) return { steps }
+  const { into, ...tile } = aim
+  return { steps, aim: tile, ...(into && { into }) }
+}
+
+export function throwIn({ steps, aim, into }: ThrowWords): SeenThrow {
+  return { steps, ...(aim && { aim: { ...aim, ...(into && { into }) } }) }
+}
 
 export interface ThrowWish {
   /** So many tiles at most; absent = {@link THROW_TILES}. */
@@ -58,8 +73,13 @@ export function flightMs(steps: number): number {
 }
 
 /** So long till one that is thrown to `goal` is where it stays; water is no ground to hop on. */
-export function landsAfterMs({ steps, into }: Pick<ThrowGoal, 'steps' | 'into'>): number {
-  return flightMs(steps) * (into ? FLIES : 1)
+export function landsAfterMs({ steps, aim }: SeenThrow): number {
+  return flightMs(steps) * (aim?.into ? FLIES : 1)
+}
+
+/** So long till one that ends like that, `null` = on the ground, can be lifted again: nobody does while it swims. */
+export function restsAfterMs(goal: ThrowGoal, end: WaterEnd | null): number {
+  return landsAfterMs(goal) + (end === 'drifts' && goal.aim ? driftMs(goal.aim, goal) : 0)
 }
 
 /** How much of its way over `steps` tiles a thing has behind it, from 0 to 1. */
@@ -68,7 +88,7 @@ export function flownAfter(ageMs: number, steps: number): number {
 }
 
 /**
- * Where `thing` lands when somebody at `from` throws it now; `null` = there is no room.
+ * Where the thing of `ground` lands when somebody at `from` throws it now; `null` = there is no room.
  *
  * It flies straight ahead and only over ground one can walk on, past heroes, and ends before the
  * first tile with anything else. So whoever threw it can walk the same way and lift it again.
@@ -76,20 +96,18 @@ export function flownAfter(ageMs: number, steps: number): number {
  * **It flies into water**, as far as that goes on. Till it is there its tile is the last one before it, too.
  */
 export function throwGoal(
-  scene: Scene,
-  map: MapResource,
-  thing: Entity,
+  ground: GroundFor,
   from: Stance,
   { most = THROW_TILES, intoWater = true }: ThrowWish = {},
 ): ThrowGoal | null {
-  const { isFree, isOpen, isWater } = groundFor(scene, map, thing)
+  const { scene, map, thing, isFree, isOpen, isWater } = ground
   const targets = targetsOf(scene, thing).map((target) => tileUnder(map, actorFoot(target)))
-  const before = ({ steps, aim, into }: Required<Pick<ThrowGoal, 'steps' | 'aim'>> & Pick<ThrowGoal, 'into'>) => {
-    const lands = goal ?? placeFor(scene, map, thing, from)
-    return lands && { tileX: lands.tileX, tileY: lands.tileY, steps, aim, ...(into && { into }) }
+  const before = ({ steps, aim }: Required<SeenThrow>) => {
+    const lands = goal ?? placeFor(ground, from)
+    return lands && { tileX: lands.tileX, tileY: lands.tileY, steps, aim }
   }
   let goal: ThrowGoal | null = null
-  let water: { readonly steps: number; readonly aim: TileCoord } | null = null
+  let water: Required<SeenThrow> | null = null
   let isOverWater = false
   let at: TileCoord = from
   for (let steps = 1; steps <= most; steps++) {
@@ -101,11 +119,11 @@ export function throwGoal(
     isOverWater = isWet
     if (targets.some((tile) => tile.tileX === tileX && tile.tileY === tileY)) return before({ steps, aim: at })
     // Not onto the head of somebody who swims.
-    if (isWet) water = isHeroOn(scene, at, []) ? water : { steps, aim: at }
+    if (isWet) water = isHeroOn(scene, at, []) ? water : { steps, aim: { ...at, into: endInWater(thing) } }
     else if (!isOpen(at)) break
     else if (isFree(at)) goal = { ...at, steps }
   }
-  return water ? before({ ...water, into: endInWater(thing) }) : goal
+  return water ? before(water) : goal
 }
 
 /** Whom `thing` meets on its way from one part of its flight to the next, the first of them; `null` = nobody. */
