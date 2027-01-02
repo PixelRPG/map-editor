@@ -18,7 +18,7 @@ import { cannotStore, isOfTiles, type Kept, keptAsPiece, largeStepBack, sheetFor
 import type { Paper } from './papers.ts'
 import { ALL_PROPOSALS, allAnswers, answerTo, proposed, withdrawn } from './propose.ts'
 import { ON_MAP_WORDS } from './tile-on-map.ts'
-import { Refusal, type Tool } from './tool.ts'
+import { type Answer, Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
 const KEYS = [
@@ -129,48 +129,26 @@ export const keepPictureTool: Tool = {
   async run(input, bench) {
     const asked = new Asked(input, KEYS)
     const proposal = asked.text('proposal')
-    if (proposal !== undefined) {
-      const other = asked.written().find((key) => !['proposal', 'withdraw', 'on_map'].includes(key))
-      if (other) asked.refuse(other, 'does not go with "proposal"')
-      if (proposal === ALL_PROPOSALS) {
-        const only = asked.written().find((key) => key !== 'proposal')
-        if (only) asked.refuse(only, 'is for one proposal, "p1"')
-        return allAnswers(bench)
-      }
-      if (asked.flag('withdraw')) {
-        if (asked.has('on_map')) asked.refuse('on_map', 'does not go with "withdraw"')
-        return withdrawn(bench, proposal)
-      }
-      return asked.has('on_map') ? ifTaken(bench, proposal, asked) : answerTo(bench, proposal)
-    }
+    if (proposal !== undefined) return aboutProposal(bench, asked, proposal)
     if (asked.has('on_map')) asked.refuse('on_map', 'needs "proposal", "p1". For a paper it is a field of draw')
     if (asked.has('withdraw')) asked.refuse('withdraw', 'needs "proposal" to say which one, "p1"')
     const undo = asked.text('undo')
-    if (undo !== undefined) {
-      if (asked.written().length > 1) asked.refuse('undo', 'stands alone')
-      const step = bench.kept.find(undo)
-      if ('back' in step) return figureStepBack(bench, step, undo)
-      if ('to' in step) return bench.game.change(() => largeStepBack(bench, step, undo))
-      return bench.game.change(async () => drawnBack(bench, step, undo))
-    }
+    if (undo !== undefined) return stepBack(bench, asked, undo)
     if (asked.has('points')) {
-      const other = asked.written().find((key) => key !== 'points' && key !== 'figure')
-      if (other) asked.refuse(other, 'does not go with "points": that is a call of its own, with "figure" alone')
+      onlyWith(asked, 'points', ['figure'], ': that is a call of its own, with "figure" alone')
       return keptPoints(bench, asked.neededText('figure'), asked)
     }
     const from = asked.neededText('paper')
     const paper = bench.papers.find(from) ?? asked.refuse('paper', `is "${from}", and there is no such paper`)
     const picture = asked.text('propose_for')
     if (picture !== undefined) {
-      const other = asked.written().find((key) => !['paper', 'propose_for', 'why'].includes(key))
-      if (other) asked.refuse(other, 'does not go with "propose_for": all but the picture stays as it is')
+      onlyWith(asked, 'propose_for', ['paper', 'why'], ': all but the picture stays as it is')
       return proposed(bench, paper, picture, asked)
     }
     if (asked.has('why')) asked.refuse('why', 'goes with "propose_for" only')
     const moving = asked.text('steps_of')
     if (moving !== undefined) {
-      const other = asked.written().find((key) => !['paper', 'steps_of', 'ms'].includes(key))
-      if (other) asked.refuse(other, 'does not go with "steps_of": the picture itself stays as it is')
+      onlyWith(asked, 'steps_of', ['paper', 'ms'], ': the picture itself stays as it is')
       return keptSteps(bench, paper, moving, asked)
     }
     if (asked.has('ms')) asked.refuse('ms', 'goes with "steps_of" only')
@@ -188,20 +166,58 @@ export const keepPictureTool: Tool = {
     }
     if (paper.kind === 'carry') asked.refuse('figure', 'is missing: whose raised arms these are, as "people-child"')
     const name = asked.neededText('name').trim() || asked.refuse('name', 'is empty')
-    const isSet = paper.kind !== 'picture'
-    if (isSet && asked.has('sheet'))
-      asked.refuse('sheet', 'does not go with this paper: a figure has one of its own, and all grounds share one')
-    const isLarge = isOfTiles(paper, bench)
-    if (asked.has('grows') && !isLarge) {
-      const { width, height } = bench.tile()
-      asked.refuse('grows', `is for one picture of several whole tiles of ${width}x${height}, and "${from}" is none`)
-    }
-    const keep = paper.kind === 'walk' ? keptAsFigure : isSet ? keptAsGround : isLarge ? keptAsPiece : keptOnSheet
-    const before = sheetCount(bench)
-    const { text, sheet, after, ...more } = await keep(bench, paper, name, asked)
-    const hint = sheetCount(bench) > before && comesAlong(bench) ? NEEDS_A_PACK : ''
-    return { ...more, text: text + creditWords(bench, sheet) + hint + (after ? `\n${after}` : '') }
+    return keptAsNew(bench, paper, name, asked)
   },
+}
+
+/** Refuses the first field that somebody wrote beside `use` and those it `takes`. */
+function onlyWith(asked: Asked, use: string, takes: readonly string[], why = ''): void {
+  const other = asked.written().find((key) => key !== use && !takes.includes(key))
+  if (other) asked.refuse(other, `does not go with "${use}"${why}`)
+}
+
+/** What became of a proposal, what it would look like on a map, or that it is not shown any more. */
+function aboutProposal(bench: Workbench, asked: Asked, proposal: string): Answer | Promise<Answer> {
+  onlyWith(asked, 'proposal', ['withdraw', 'on_map'])
+  if (proposal === ALL_PROPOSALS) {
+    const only = asked.written().find((key) => key !== 'proposal')
+    if (only) asked.refuse(only, 'is for one proposal, "p1"')
+    return allAnswers(bench)
+  }
+  if (asked.flag('withdraw')) {
+    if (asked.has('on_map')) asked.refuse('on_map', 'does not go with "withdraw"')
+    return withdrawn(bench, proposal)
+  }
+  return asked.has('on_map') ? ifTaken(bench, proposal, asked) : answerTo(bench, proposal)
+}
+
+/** Takes back what an earlier call kept, by the name it answered with. */
+function stepBack(bench: Workbench, asked: Asked, undo: string): Answer | Promise<Answer> {
+  if (asked.written().length > 1) asked.refuse('undo', 'stands alone')
+  const step = bench.kept.find(undo)
+  if ('back' in step) return figureStepBack(bench, step, undo)
+  if ('to' in step) return bench.game.change(() => largeStepBack(bench, step, undo))
+  return bench.game.change(async () => drawnBack(bench, step, undo))
+}
+
+/** As something new in the game: a figure, a ground, one picture of several tiles, or one for each view. */
+async function keptAsNew(bench: Workbench, paper: Paper, name: string, asked: Asked): Promise<Answer> {
+  const isSet = paper.kind !== 'picture'
+  if (isSet && asked.has('sheet'))
+    asked.refuse('sheet', 'does not go with this paper: a figure has one of its own, and all grounds share one')
+  const isLarge = isOfTiles(paper, bench)
+  if (asked.has('grows') && !isLarge) {
+    const { width, height } = bench.tile()
+    asked.refuse(
+      'grows',
+      `is for one picture of several whole tiles of ${width}x${height}, and "${asked.text('paper')}" is none`,
+    )
+  }
+  const keep = paper.kind === 'walk' ? keptAsFigure : isSet ? keptAsGround : isLarge ? keptAsPiece : keptOnSheet
+  const before = sheetCount(bench)
+  const { text, sheet, after, ...more } = await keep(bench, paper, name, asked)
+  const hint = sheetCount(bench) > before && comesAlong(bench) ? NEEDS_A_PACK : ''
+  return { ...more, text: text + creditWords(bench, sheet) + hint + (after ? `\n${after}` : '') }
 }
 
 /** Says in the credits of the game that a model drew it, once. */
