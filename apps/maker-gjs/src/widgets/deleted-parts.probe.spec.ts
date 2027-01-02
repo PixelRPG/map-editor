@@ -16,8 +16,9 @@ export default async () => {
     const isThere = async () => {
       expect(await probe.rowThroughADelete()).toStrictEqual({ row: [false, true, true, false], isBack: true })
     }
-    // Two games are read from disk, more slowly on a busy machine.
-    await it('is there while a map can be brought back, also after the game was opened again', isThere, 20_000)
+    // Two games are read from disk, more slowly on a busy machine and behind specs that left many windows:
+    // GJS keeps each with its wiring, and with seventy of them every collection takes three times as long.
+    await it('is there while a map can be brought back, also after the game was opened again', isThere, 40_000)
 
     const isOnItsPage = async () => {
       const pages = ['graphics', 'characters', 'things', 'items', 'tasks', 'flags', 'routines']
@@ -25,6 +26,6 @@ export default async () => {
         Object.fromEntries(pages.map((page) => [page, { rows: [page], left: 0 }])),
       )
     }
-    await it('is on the page where it was deleted, and nowhere else', isOnItsPage, 20_000)
+    await it('is on the page where it was deleted, and nowhere else', isOnItsPage, 40_000)
   })
 }

@@ -103,6 +103,11 @@ export default async () => {
         expect(await probe.focusDisposedOnClosing(way)).toBe(1)
       })
 
+    for (const way of ['close', 'destroy'] as const)
+      await it(`hears of no link and no new name any more once it is closed (${way})`, async () => {
+        expect(probe.heardAfterClosing(way)).toStrictEqual(['before', 'name'])
+      })
+
     await it('has a header on the phone’s World page that leaves room for the faces of friends', async () => {
       expect(probe.phoneWorldHeader()).toBeLessThan(321)
     })
