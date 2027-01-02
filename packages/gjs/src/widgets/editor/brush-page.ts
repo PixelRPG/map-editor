@@ -7,7 +7,7 @@ import { type BrushStops, LAYER_PLANES, type LayerPlane, type TileCollisionRef }
 import { gettext as _ } from 'gettext'
 
 import type { GdkSprite } from '../../sprite/objects/GdkSprite.ts'
-import { discardToggles } from '../../utils/discard.ts'
+import { discardToggles, signalsOf } from '../../utils/discard.ts'
 import { findAmong } from '../../utils/find-words.ts'
 import { forInput, onInputChanged } from '../../utils/input-kind.ts'
 import { inTwoLines } from '../../utils/two-lines.ts'
@@ -15,7 +15,7 @@ import { rememberScroll, scrollRectIntoView, scrollRectToStart } from '../../uti
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { letWheelMoveRow } from '../../utils/wheel-along.ts'
 import { type SheetPart, SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
-import { BrushFinder, type ExampleWord, type ReadyMadeCard } from './brush-finder.ts'
+import { BrushFinder, type ExampleWord, type FoundTile, type ReadyMadeCard } from './brush-finder.ts'
 import { BuildingStrip, type HeldBuilding } from './building-strip.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
@@ -282,7 +282,8 @@ export class BrushPage extends Adw.Bin {
   private _readyMadeTaken = 0
   private _shownTerrains: readonly TerrainChipDescriptor[] = []
   private _armedTerrain: string | null = null
-  private _found: ReadonlySet<number> = new Set()
+  /** The tiles of each sheet on the page that the word finds. */
+  private _found: ReadonlyMap<string, ReadonlySet<number>> = new Map()
   /** The word and tileset the sheet was last scrolled for, so that nothing else moves it. */
   private _scrolledFor = ''
   /** What leads back to where one was before the search; `null` while there is none. */
@@ -404,7 +405,13 @@ export class BrushPage extends Adw.Bin {
       zoom: this._sheetZoom,
       walls: this._walls_toggle,
       wordOf,
-      onTaken: (pick) => this._takeBeside(pick),
+      onDrawn: (sheet, spriteSetId) => {
+        // All that was taken is ringed by then, also where it is more than this tile.
+        signalsOf(sheet).connect(sheet, 'tile-selected', () => {
+          const { grid, selectedSpan: span } = sheet
+          if (grid && span) this._takeBeside({ spriteSetId, span, indices: indicesOfSpan(grid, span) })
+        })
+      },
     })
     for (const row of [this._tileset_scroller, this._terrain_row]) letWheelMoveRow(row)
     this._buildPlaneChips()
@@ -586,26 +593,62 @@ export class BrushPage extends Adw.Bin {
     const open = this._openTileset
     this._sheet.setPieces(open?.pictures?.pieces ?? [])
     const ready = word ? this._readyMadeCalled(word) : []
-    const whole = this._cellsOf(ready)
+    const sheets = word && open ? this._sheetsOfChip(open) : []
     // All of it, or its door stays pale because that is called a door.
-    this._found = word && open ? new Set([...cellsIn(open, word), ...whole]) : new Set()
+    this._found = new Map(
+      sheets.map((one) => [one.id, new Set([...cellsIn(one, word ?? ''), ...this._cellsOf(ready, one)])]),
+    )
     const terrains = word ? groundsCalled(this._terrains, word, searchWords, open?.pictures) : this._terrains
-    this._sheet.setFound(word ? this._found : null)
+    this._markFound()
     const isHouse = word !== null && !!open?.pictures && isHouseInParts(open.pictures, word)
     const first = isHouse ? 'whole' : word && meansWall(word) ? 'walls' : null
-    // What is found whole is no other hit on the sheet.
-    const others = new Set([...this._found].filter((cell) => !whole.has(cell)))
-    this._finder.steps.set(word ? this._sheet.picturesIn(others, first) : null)
+    this._finder.steps.set(word ? sheets.flatMap((one) => this._stepsOn(one, ready, first)) : null)
     this._setTerrainChips(terrains)
     if (ready.map(({ id }) => id).join() !== this._shownReadyMade.map(({ id }) => id).join()) this._readyMadeTaken = 0
     this._shownReadyMade = ready
     this._finder.setReadyMade(ready)
     this._finder.setTip(isHouse && ready.length === 0 ? houseTip() : null)
-    const isMissing = word !== null && this._hasSheet && this._found.size + terrains.length + ready.length === 0
+    const isMissing = word !== null && this._hasSheet && this._countFound() + terrains.length + ready.length === 0
     this._finder.say(isMissing ? this._elsewhere(word) : null)
     this._finder.setExamples(this.isFinding && !word ? this._exampleWords() : [])
     this._syncParts()
-    this._goToFound(word ? `${open?.id} ${this._finder.word}` : '')
+    this._goToFound(word ? this._placeOfWord : '')
+  }
+
+  /** In which tiles somebody looks for which word. Those of one chip are the same tiles, whichever sheet is open. */
+  private get _placeOfWord(): string {
+    const open = this._openTileset
+    return `${open && this._sheetsOfChip(open)[0].id} ${this._finder.word}`
+  }
+
+  /** The pictures of a sheet one goes to one after the other. What is found whole is no other hit. */
+  private _stepsOn(
+    tileset: TilesetChipDescriptor,
+    ready: readonly ReadyMadeCard[],
+    first: 'whole' | 'walls' | null,
+  ): FoundTile[] {
+    const whole = this._cellsOf(ready, tileset)
+    const others = new Set([...(this._found.get(tileset.id) ?? [])].filter((cell) => !whole.has(cell)))
+    const cells = this._sheetOf(tileset.id)?.picturesIn(others, first) ?? []
+    return cells.map((cell) => ({ spriteSetId: tileset.id, cell }))
+  }
+
+  private _sheetOf(spriteSetId: string): TileSheet | null {
+    return spriteSetId === this._openId ? this._sheet : this._beside.get(spriteSetId)
+  }
+
+  private _countFound(): number {
+    return [...this._found.values()].reduce((sum, { size }) => sum + size, 0)
+  }
+
+  /** What the word does not find is pale, and a sheet without any of it makes room for the others of its chip. */
+  private _markFound(): void {
+    const isNowhere = this._countFound() === 0
+    for (const [id, sheet] of [[this._openId ?? '', this._sheet] as const, ...this._beside.all]) {
+      const found = this._found.get(id) ?? null
+      sheet.setFound(found)
+      sheet.set_visible(isNowhere || (found?.size ?? 0) > 0)
+    }
   }
 
   /** What to look for: `word`, or what was meant by it where no sheet of the map has that; `null` without a word. */
@@ -681,11 +724,7 @@ export class BrushPage extends Adw.Bin {
     return called.map(({ card }) => card)
   }
 
-  /** The whole things whose smallest size is a picture on the open tileset. */
-  private get _readyMadeHere() {
-    return this._readyMadeOf(this._openId)
-  }
-
+  /** The whole things whose smallest size is a picture on that tileset. */
   private _readyMadeOf(spriteSetId: string | null) {
     return this._readyMade.flatMap(({ id, onSheet }) =>
       onSheet && onSheet.spriteSetId === spriteSetId ? [{ id, block: onSheet.block }] : [],
@@ -700,13 +739,16 @@ export class BrushPage extends Adw.Bin {
   private _takeBeside(pick: PickBeside): void {
     const building = this._readyMadeOn(pick.span, pick.spriteSetId)
     if (building) this._takeReadyMade(building.id)
-    else this.emit('picked-beside', pick)
+    else {
+      this._finder.releaseKeys()
+      this.emit('picked-beside', pick)
+    }
   }
 
-  /** The tiles of the open tileset that are one of `cards` in its smallest size. */
-  private _cellsOf(cards: readonly ReadyMadeCard[]): ReadonlySet<number> {
-    const grid = this._sheet.grid
-    const shown = this._readyMadeHere.filter(({ id }) => cards.some((card) => card.id === id))
+  /** The tiles of a tileset that are one of `cards` in its smallest size. */
+  private _cellsOf(cards: readonly ReadyMadeCard[], { id: spriteSetId }: TilesetChipDescriptor) {
+    const grid = this._sheetOf(spriteSetId)?.grid
+    const shown = this._readyMadeOf(spriteSetId).filter(({ id }) => cards.some((card) => card.id === id))
     return new Set(grid ? shown.flatMap(({ block }) => indicesOfSpan(grid, block)) : [])
   }
 
@@ -718,10 +760,15 @@ export class BrushPage extends Adw.Bin {
   /** Where else on this map `word` finds something, or which words would. */
   private _elsewhere(word: Typed) {
     const open = this._openTileset
-    const tilesets = this._tilesets.filter((tileset) => tileset !== open && hasCalled(tileset, word))
+    const here = open ? this._sheetsOfChip(open) : []
+    const tilesets = this._tilesets.filter((tileset) => !here.includes(tileset) && hasCalled(tileset, word))
     const tags = this._tilesets.flatMap((tileset) => [...tagsIn(tileset)])
-    const names = this._tilesets.flatMap(({ grounds }) => grounds?.map(({ name }) => name) ?? [])
-    return { tilesets, examples: tags.length > 0 ? picturesToLookFor(new Set(tags)) : names.slice(0, MOST_EXAMPLES) }
+    if (tags.length > 0) return { tilesets, examples: picturesToLookFor(new Set(tags)) }
+    const grounds = this._tilesets.flatMap((tileset) => tileset.grounds ?? [])
+    // What somebody drew has a name, and no tag.
+    const drawn = this._tilesets.flatMap(({ pictures }) => pictures?.sprites ?? [])
+    const names = new Set([...grounds, ...drawn].flatMap(({ name }) => name ?? []))
+    return { tilesets, examples: [...names].slice(0, MOST_EXAMPLES) }
   }
 
   /** The first hit right below the field: a phone's keyboard covers the lower half. */
@@ -731,24 +778,28 @@ export class BrushPage extends Adw.Bin {
     if (!this.isFinding) this._wayBack = null
     if (what === this._scrolledFor) return
     this._scrolledFor = what
-    if (this._found.size === 0) return
-    this._scrollTo(() => this._finder.steps.first ?? Math.min(...this._found))
+    if (this._countFound() === 0) return
+    this._scrollTo(() => this._finder.steps.first ?? this._firstFound())
   }
 
-  private _scrollTo(cell: () => number | null): void {
+  private _firstFound(): FoundTile | null {
+    const [spriteSetId, cells] = [...this._found].find(([, { size }]) => size > 0) ?? []
+    return spriteSetId && cells ? { spriteSetId, cell: Math.min(...cells) } : null
+  }
+
+  private _scrollTo(tile: () => FoundTile | null): void {
     scrollRectToStart(() => {
-      const grid = this._sheet.grid
-      const at = cell()
-      const rect = this._sheet.rectOfSpan(grid && at !== null ? spanOfIndex(grid, at) : null)
-      return rect && { widget: this._sheet, rect }
+      const at = tile()
+      const widget = at && this._sheetOf(at.spriteSetId)
+      const rect = widget?.grid ? widget.rectOfSpan(spanOfIndex(widget.grid, at?.cell ?? 0)) : null
+      return widget && rect && { widget, rect }
     }, TARGET_PX)
   }
 
   /** The tiles are on show again: with a word in the field they begin at the first hit once more. */
   showFirstFound(): void {
     this._scrolledFor = ''
-    const word = this._finder.word
-    if (word) this._goToFound(`${this._openTileset?.id} ${word}`)
+    if (this._finder.word) this._goToFound(this._placeOfWord)
   }
 
   /**
@@ -769,24 +820,35 @@ export class BrushPage extends Adw.Bin {
     if (terrain) {
       this.selectTerrain(terrain.id)
       this._takeTerrain(terrain.id)
-    } else if (this._found.size > 0) {
+    } else if (this._countFound() > 0) {
       const tile = this._finder.steps.next()
-      if (tile === null) return
-      const piece = this._sheet.pieceAt(tile)
-      const building = this._readyMadeOn(piece)
-      if (building) {
-        this.emit('ready-made-selected', building.id)
-        return
-      }
-      const grid = this._sheet.grid
-      this._sheet.selectTile(tile)
-      this._scrollTo(() => tile)
-      this.emit('tile-selected', tile)
-      if (piece && grid) this.emit('stamp-selected', { span: piece, indices: indicesOfSpan(grid, piece) })
+      if (tile) this._takeFound(tile)
     } else {
       const [other] = this._elsewhere(word).tilesets
       if (other) this.emit('tileset-selected', other.id)
     }
+  }
+
+  private _takeFound(tile: FoundTile): void {
+    const { spriteSetId, cell } = tile
+    const sheet = this._sheetOf(spriteSetId)
+    const grid = sheet?.grid
+    if (!sheet || !grid) return
+    const piece = sheet.pieceAt(cell)
+    const building = this._readyMadeOn(piece, spriteSetId)
+    if (building) {
+      this.emit('ready-made-selected', building.id)
+      return
+    }
+    this._scrollTo(() => tile)
+    if (sheet !== this._sheet) {
+      const span = piece ?? spanOfIndex(grid, cell)
+      if (span) this.emit('picked-beside', { spriteSetId, span, indices: indicesOfSpan(grid, span) })
+      return
+    }
+    sheet.selectTile(cell)
+    this.emit('tile-selected', cell)
+    if (piece) this.emit('stamp-selected', { span: piece, indices: indicesOfSpan(grid, piece) })
   }
 
   /** The search stays: a tree has more than one piece. The letters are tools again. */
@@ -858,7 +920,6 @@ export class BrushPage extends Adw.Bin {
     // A finger pans the tiles themselves.
     this._sheet_bar.set_visible(showsSheet && !this._isLow)
     this._sheet_scroller.set_visible(showsSheet)
-    this._beside.setVisible(!finding)
     this._empty_state.set_visible(!has)
     this._syncBuildings(has && !finding)
     // Found brushes stay on show beside the field, however far down the sheet the found tiles are.
@@ -1016,7 +1077,8 @@ export class BrushPage extends Adw.Bin {
     this._sheet.setPieces(open.pictures?.pieces ?? [])
     if (open.sheet && open.grid && open.sprites) this._sheet.setPictures(open.sheet, open.grid, open.sprites)
     this._beside.show(together, spriteSetId)
-    this._beside.setVisible(!this.isFinding)
+    // They are others now, or stand in another place.
+    if (this.isFinding) this._showFound()
   }
 
   /**

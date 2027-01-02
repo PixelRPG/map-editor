@@ -6538,7 +6538,6 @@ msgid "Own drawing"
 msgstr "Selbst gemalt"
 
 #. Translators: the set of pictures of a game that somebody drew in the app.
-#. A name somebody gave the small ones is that of all.
 msgid "Own drawings"
 msgstr "Selbst gemalt"
 

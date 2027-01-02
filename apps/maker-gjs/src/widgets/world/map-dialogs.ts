@@ -45,6 +45,8 @@ export interface NewMapRequest {
   size: MapSize
   /** The Tiles + Floor answer; absent when there is no tileset at all. */
   ground?: MapGround
+  /** More sheets the map gets, where one choice stands for several. */
+  beside?: readonly string[]
 }
 
 /** Side of a Floor picture, px — big enough for a fingertip. */
@@ -214,8 +216,9 @@ export function presentNewMapDialog(
   refreshSize()
 
   const { tilesets } = options
-  let tilesetId = tilesets.find((t) => t.id === options.selectedTilesetId)?.id ?? tilesets[0]?.id ?? null
-  let floorSpriteId: number | undefined
+  const isOf = (set: TilesetChoice, id: string | null) => set.id === id || (id !== null && set.beside?.includes(id))
+  let tilesetId = (tilesets.find((t) => isOf(t, options.selectedTilesetId)) ?? tilesets[0])?.id ?? null
+  let floor: TilesetChoice['floors'][number] | undefined
 
   const tilesGroup = new Adw.PreferencesGroup({ title: _('Tiles') })
   const floorGroup = new Adw.PreferencesGroup({ title: _('Floor') })
@@ -236,19 +239,19 @@ export function presentNewMapDialog(
     const row = rowOf()
     const empty = pickButton(null, _('Empty'), _('Empty'))
     row.append(empty)
-    const choices: [Gtk.ToggleButton, number | undefined][] = [[empty, undefined]]
-    for (const floor of set.floors) {
-      const button = pickButton(floor.paintable, floor.name, floor.name ?? _('Floor tile'))
+    const choices: [Gtk.ToggleButton, typeof floor][] = [[empty, undefined]]
+    for (const one of set.floors) {
+      const button = pickButton(one.paintable, one.name, one.name ?? _('Floor tile'))
       button.set_group(empty)
       row.append(button)
-      choices.push([button, floor.spriteId])
+      choices.push([button, one])
     }
-    const [chosen, id] = choices.find(([, spriteId]) => spriteId === set.ground) ?? choices[0]
+    const [chosen, ground] = choices.find(([, one]) => one?.spriteId === set.ground) ?? choices[0]
     chosen.set_active(true)
-    floorSpriteId = id
-    for (const [button, id] of choices) {
+    floor = ground
+    for (const [button, one] of choices) {
       signalsOf(button).connect(button, 'toggled', () => {
-        if (button.get_active()) floorSpriteId = id
+        if (button.get_active()) floor = one
       })
     }
     // Replace the previous row.
@@ -303,7 +306,8 @@ export function presentNewMapDialog(
     onCreate({
       name,
       size: chosenSize(),
-      ground: set ? { spriteSetId: set.id, floorSpriteId } : undefined,
+      ground: set && { spriteSetId: floor?.spriteSetId ?? set.id, floorSpriteId: floor?.spriteId },
+      beside: set && [set.id, ...(set.beside ?? [])].filter((id) => id !== (floor?.spriteSetId ?? set.id)),
     })
   })
 

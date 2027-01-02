@@ -37,6 +37,51 @@ export default async () => {
       at.close()
     })
 
+    await it('are searched together: the hits of all are counted, and a sheet without any makes room', async () => {
+      const at = await probe.openSheets()
+      at.search('tree')
+      expect([at.count(), at.shown(), at.isAnswered()]).toStrictEqual(['2 pictures', ['2*', '4'], false])
+      at.search('flower')
+      expect([at.count(), at.shown(), at.isAnswered()]).toStrictEqual(['1 picture', ['4'], false])
+      // Nothing of it was drawn: the other tileset is offered.
+      at.search('cow')
+      expect([at.shown(), at.isAnswered()]).toStrictEqual([['2*', '4'], true])
+      at.search('')
+      expect([at.shown(), at.isAnswered()]).toStrictEqual([['2*', '4'], false])
+      at.close()
+    })
+
+    await it('are gone through by Enter as if they were one', async () => {
+      const at = await probe.openSheets({ opensBeside: true })
+      at.search('tree')
+      const seen = [0, 1, 2].map(() => {
+        at.enter()
+        return [at.count(), ...at.shown()]
+      })
+      expect(seen).toStrictEqual([
+        ['1 of 2', '2*', '4'],
+        ['2 of 2', '2', '4*'],
+        ['1 of 2', '2*', '4'],
+      ])
+      expect(at.heard).toStrictEqual([
+        ['large', 2, 3, 10, 11, 18, 19],
+        ['small', 3],
+      ])
+      at.close()
+    })
+
+    await it('are not cut off at the left for a hit that is seen anyway', async () => {
+      const panned = async (word: string) => {
+        const at = await probe.openSheets()
+        at.search(word)
+        const px = await at.sideways()
+        at.close()
+        return px
+      }
+      // The shell is at the far right, the tree is not.
+      expect([(await panned('shell')) > 0, await panned('tree')]).toStrictEqual([true, 0])
+    })
+
     await it('are as near and striped as the open one', async () => {
       const at = await probe.openSheets()
       const [before] = at.scales()

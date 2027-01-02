@@ -3,10 +3,10 @@ import Gtk from '@girs/gtk-4.0'
 
 import type { TileCollisionRef } from '@pixelrpg/engine'
 
-import { discard, signalsOf } from '../../utils/discard.ts'
+import { discard } from '../../utils/discard.ts'
 import type { TilesetChipDescriptor } from './brush-page.ts'
 import type { SheetZoom } from './sheet-zoom.ts'
-import { indicesOfSpan, type SheetStampPick } from './tile-sheet.geometry.ts'
+import type { SheetStampPick } from './tile-sheet.geometry.ts'
 import { TileSheet } from './tile-sheet.ts'
 
 /** What was taken from a sheet that is not the open one. */
@@ -14,29 +14,36 @@ export interface PickBeside extends SheetStampPick {
   readonly spriteSetId: string
 }
 
-interface SheetsBesideHost {
+/** What is drawn of a sheet, and what is known of its tiles. */
+export type SheetBeside = Pick<
+  TilesetChipDescriptor,
+  'id' | 'name' | 'sheet' | 'grid' | 'sprites' | 'pictures' | 'collision'
+>
+
+interface SheetsBesideHost<Sheet extends SheetBeside> {
   /** Where the open sheet is, and nothing else. */
   readonly box: Gtk.Box
   readonly open: TileSheet
   readonly zoom: SheetZoom
   readonly walls: Gtk.ToggleButton
   /** What a screen reader says for a tile. */
-  wordOf(tileset: TilesetChipDescriptor, cell: number): string | null
-  onTaken(pick: PickBeside): void
+  wordOf(tileset: Sheet, cell: number): string | null
+  /** One was drawn: listen to it with `signalsOf`. */
+  onDrawn(sheet: TileSheet, spriteSetId: string): void
 }
 
 /**
- * The other sheets of a chip that stands for several. Each is above or below the
+ * The other sheets where one chip or card stands for several. Each is above or below the
  * open one, always in the same order: only the ring goes from one to the other
  * when somebody takes a tile of another sheet.
  */
-export class SheetsBeside {
+export class SheetsBeside<Sheet extends SheetBeside = TilesetChipDescriptor> {
   private _sheets: ReadonlyMap<string, TileSheet> = new Map()
 
-  constructor(private readonly _host: SheetsBesideHost) {}
+  constructor(private readonly _host: SheetsBesideHost<Sheet>) {}
 
-  /** `all` of the chip, and which of them is open. */
-  show(all: readonly TilesetChipDescriptor[], openId: string): void {
+  /** `all` of them, and which of them is open. */
+  show(all: readonly Sheet[], openId: string): void {
     const { box, open, zoom } = this._host
     const hadKeys = [...this._sheets.values()].some((sheet) => sheet.is_focus())
     this.clear()
@@ -65,15 +72,19 @@ export class SheetsBeside {
     this._host.zoom.beside = []
   }
 
-  setVisible(isVisible: boolean): void {
-    for (const sheet of this._sheets.values()) sheet.set_visible(isVisible)
+  get(spriteSetId: string): TileSheet | null {
+    return this._sheets.get(spriteSetId) ?? null
+  }
+
+  get all(): ReadonlyMap<string, TileSheet> {
+    return this._sheets
   }
 
   setCollision(spriteSetId: string, collision: ReadonlyMap<number, TileCollisionRef> | null): void {
     this._sheets.get(spriteSetId)?.setCollision(collision)
   }
 
-  private _drawn(tileset: TilesetChipDescriptor): TileSheet | null {
+  private _drawn(tileset: Sheet): TileSheet | null {
     const { id, name, sheet: texture, grid, sprites, pictures, collision } = tileset
     if (!texture || !grid) return null
     const sheet = new TileSheet()
@@ -85,11 +96,7 @@ export class SheetsBeside {
     sheet.setWords((cell) => this._host.wordOf(tileset, cell))
     if (sprites) sheet.setPictures(texture, grid, sprites)
     this._host.walls.bind_property('active', sheet, 'show-walls', GObject.BindingFlags.SYNC_CREATE)
-    // All that was taken is ringed by now, also where it is more than this tile.
-    signalsOf(sheet).connect(sheet, 'tile-selected', () => {
-      const span = sheet.selectedSpan
-      if (span) this._host.onTaken({ spriteSetId: id, span, indices: indicesOfSpan(grid, span) })
-    })
+    this._host.onDrawn(sheet, id)
     return sheet
   }
 }

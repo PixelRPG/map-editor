@@ -85,7 +85,19 @@ places side by side, and two people could take the same ones in the same moment.
 Nobody has to know that these are two sheets or more: on the Brush page they are one chip, "Own drawings", the first in the
 row (`withDrawnFirst` in `listed-sheets.ts`). The page shows them below each other (`SheetsBeside`), the small pictures first,
 always in the same order, and the last picture drawn stands for a sheet, on its chip and in "New map" (`coverOfDrawn`). One of them is the sheet that is painted with, and a tap on a picture of another one changes that
-(`MapBrushes.takeBeside`). In the file, in the Library and for a new map they stay what they are.
+(`MapBrushes.takeBeside`). A search goes through all of them: the hits are counted and gone through with Enter as on one
+sheet, and a sheet without any makes room.
+
+The Library and "New map" show them as one entry, too, the first one (`drawn-sheets.ts`), with the last picture drawn on it:
+
+- **The card in the Library** counts drawings, not tiles, for a tree of six tiles is one picture. Its page has the sheets below
+  each other, and what somebody does on one is done to that one (`TilesView._openBeside`). Deleting the card deletes all of
+  them, with one Undo, and not as long as one is in use. Only the sheet of the small pictures can be renamed.
+- **"New map"** gives the map all of them. As a floor it offers the small pictures, the newest first: a tile of a large one is a
+  piece of a tree. It begins with a tileset and not with the drawings, unless the open map paints with them.
+
+In the file they stay what they are, and it does not know when a picture was drawn: within a sheet the last one is the newest,
+and between the small and the large ones nobody can tell, so the small ones come first.
 
 What is two tiles high begins with
 its upper row above the hero and its lower one as a wall, as with a picture somebody marks on a sheet.

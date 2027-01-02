@@ -8,6 +8,8 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
+import { coverOfDrawn } from '../../services/drawn-cover.ts'
+import { isOwnPieces } from '../../services/piece-on-sheet.ts'
 import { isBuiltInSpriteSet } from '../../services/tiles-view-model.ts'
 
 /**
@@ -26,6 +28,8 @@ export interface TilesetCardFacts {
   id: string
   name: string
   spriteCount: number
+  /** For what somebody drew: how many drawings that are, in place of tiles. */
+  drawings?: number
   spriteWidth: number
   spriteHeight: number
   mapUsers: number
@@ -33,6 +37,10 @@ export interface TilesetCardFacts {
 
 export function tileCountLabel(count: number): string {
   return ngettext('%d tile', '%d tiles', count).replace('%d', String(count))
+}
+
+function drawingCountLabel(count: number): string {
+  return ngettext('%d picture', '%d pictures', count).replace('%d', String(count))
 }
 
 export function animationCountLabel(count: number): string {
@@ -53,8 +61,11 @@ export function mapUsageLabel(mapUsers: number): string {
  * nor removed. No badge: the tile size is already on the subtitle.
  */
 export function buildTilesetCard(facts: TilesetCardFacts): GalleryCardItem {
-  const parts = [tileCountLabel(facts.spriteCount)]
-  if (facts.spriteWidth && facts.spriteHeight) parts.push(`${facts.spriteWidth}×${facts.spriteHeight}`)
+  const { drawings } = facts
+  const parts = [drawings === undefined ? tileCountLabel(facts.spriteCount) : drawingCountLabel(drawings)]
+  // The drawings are of more than one size.
+  if (drawings === undefined && facts.spriteWidth && facts.spriteHeight)
+    parts.push(`${facts.spriteWidth}×${facts.spriteHeight}`)
   const editable = !isBuiltInSpriteSet(facts.id)
   return {
     id: facts.id,
@@ -63,7 +74,8 @@ export function buildTilesetCard(facts: TilesetCardFacts): GalleryCardItem {
     detail: mapUsageLabel(facts.mapUsers),
     fallbackIcon: 'view-grid-symbolic',
     deletable: editable,
-    renamable: editable,
+    // The large drawings have no name of their own here.
+    renamable: editable && !isOwnPieces(facts.id),
   }
 }
 
@@ -71,14 +83,15 @@ export function buildTilesetCard(facts: TilesetCardFacts): GalleryCardItem {
  * The tileset's own sheet, whole and scaled to fit the card (§ 4.4) —
  * the recognisable mosaic, where a single tile is often an empty eraser
  * cell and a cropped corner said nothing about the rest of the file.
+ * Of what somebody drew it is the last picture: the sheet is mostly empty.
  * `null` when there is no image to show, so the card falls back to its
  * symbolic icon instead of a blank square.
  */
-export function buildTilesetPreview(spriteSet: GdkSpriteSetResource | null): SheetThumbnail | null {
+export function buildTilesetPreview(id: string, spriteSet: GdkSpriteSetResource | null): SheetThumbnail | null {
   const texture = spriteSet?.imageTexture?.texture
   if (!texture) return null
   const thumb = new SheetThumbnail(SHEET_PREVIEW)
-  thumb.setSheet(texture)
+  thumb.setSheet(texture, coverOfDrawn(id, spriteSet.data))
   return thumb
 }
 

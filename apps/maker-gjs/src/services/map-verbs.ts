@@ -7,7 +7,7 @@ import { installMapVerbs, type MapVerbActions } from '../actions/map-actions.ts'
 import type { AtlasView } from '../widgets/atlas-view.ts'
 import type { WindowToasts } from '../widgets/window-toasts.ts'
 import { confirmMapDelete, type NewMapRequest, presentNewMapDialog } from '../widgets/world/map-dialogs.ts'
-import { choiceOfSheet, choicesOfPacks } from '../widgets/world/tileset-choice.ts'
+import { choiceOfSheet, choicesOfPacks, sheetToBeginWith, withDrawnAsOne } from '../widgets/world/tileset-choice.ts'
 import type { MapLists } from './map-lists.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { SceneNavigator } from './scene-navigator.ts'
@@ -98,18 +98,17 @@ export class MapVerbs {
     const { store, scenes, window } = this._host
     const refs = store.data?.spriteSets ?? []
     const found = await Promise.all(refs.map((ref) => choiceOfSheet(store.resource, ref.id)))
-    const tilesets = found.filter((choice) => choice !== null)
+    const sheets = found.filter((choice) => choice !== null)
     // Preselect what the open map (else the start map) already paints with.
     const reference = store.mapDatas().find(({ id }) => id === (scenes.currentSceneId ?? store.maps.startMapId()))
-    const selectedTilesetId = reference?.spriteSets?.find((r) => tilesets.some((t) => t.id === r.id))?.id ?? null
     presentNewMapDialog(
       window,
       {
         suggestedName: store.maps.suggestMapName(_('Map %d')),
         // Three named sizes are the whole choice a child has to make.
         fullView: this._host.isFullView(),
-        tilesets: [...tilesets, ...choicesOfPacks(new Set(refs.map(({ id }) => id)))],
-        selectedTilesetId,
+        tilesets: [...withDrawnAsOne(sheets), ...choicesOfPacks(new Set(refs.map(({ id }) => id)))],
+        selectedTilesetId: sheetToBeginWith(sheets, reference?.spriteSets),
       },
       (request) => void this.create(request, goOn),
     )
@@ -123,7 +122,7 @@ export class MapVerbs {
    * would show nothing.
    */
   async create(
-    { name, size, ground }: NewMapRequest,
+    { name, size, ground, beside = [] }: NewMapRequest,
     goOn = (mapId: string) => {
       this._newMapId = mapId
       this._host.scenes.open(mapId)
@@ -136,7 +135,9 @@ export class MapVerbs {
     const isThere = !pack || (await store.comingSheets.addPack(pack.pack, pack.descriptorPath, null, { isShown: true }))
     if (!isThere || store.project !== project) return
     const id = store.maps.createMap(name, size, _('Ground'), ground)
-    if (id) void lists.ready.then(() => goOn(id))
+    if (!id) return
+    store.mapSheets.attach(id, beside)
+    void lists.ready.then(() => goOn(id))
   }
 
   private async _createWith(name: string, spriteSetId: string, floorSpriteId: number): Promise<void> {
