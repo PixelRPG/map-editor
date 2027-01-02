@@ -15,7 +15,7 @@ import { Asked } from './asked.ts'
 import { colourWords } from './building/building-colours.ts'
 import { coloursSeen } from './building/colours-seen.ts'
 import { type BuildingPaint, buildingsOf } from './building/palette.ts'
-import { pointsAsked, POINTS_FIELD, sidesOf, wayThere, withThings } from './hand-and-head.ts'
+import { pointHints, pointsAsked, POINTS_FIELD, sideRows, sidesOf, wayThere } from './hand-and-head.ts'
 import { differenceWords, inWords, onGround, together, walkWords, withGrid } from './looks.ts'
 import { chosenWords, couldWords, movementWords, movesNow, stepWords, strips, stripWords } from './movement-words.ts'
 import { HOW_TO_NAME, type NamedPicture, numbersOf, picturesNamed, whatIsOn } from './picture-names.ts'
@@ -77,10 +77,7 @@ async function ofPictures(bench: Workbench, names: readonly string[], asked: Ask
   ].join('\n\n')
   const sides = sidesOf(pictures)
   const moving = tried ? { words: [], pictures: [] } : movementOf(bench, found)
-  const rows = [
-    ...threes.map((row) => row.map(({ drawing }) => drawing)),
-    ...(sides.length > 0 ? [sides.map(withThings)] : []),
-  ]
+  const rows = [...threes.map((row) => row.map(({ drawing }) => drawing)), ...sideRows(sides)]
   const seen = [
     ...withGrid(pictures, bench.pictures),
     ...onGround(rows, { ground, hero }, bench.pictures),
@@ -125,7 +122,9 @@ function withPointsTried(asked: Asked, found: readonly NamedPicture[]) {
   const before = sidesOf(found)
   const points = pointsAsked(asked, first.figure?.points, before)
   const pictures = found.map((picture) => ({ ...picture, figure: { ...picture.figure, points } }))
-  return { pictures, says: wayThere(before, sidesOf(pictures)) }
+  const after = sidesOf(pictures)
+  const hints = pointHints(after, asked.record('points') ?? {})
+  return { pictures, says: [wayThere(asked, first.figure.sheetId, before, after), ...hints].join('\n') }
 }
 
 /** With the same letters in all of them, if there are enough letters for that. */

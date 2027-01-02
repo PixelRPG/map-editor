@@ -4,12 +4,14 @@ import type { SheetPoints } from '@pixelrpg/engine'
 import { PointCanvas } from '@pixelrpg/gjs'
 import { atRest } from '@pixelrpg/gjs/at-rest'
 
+import type { NamedPoints } from '../../services/figure-points-step.ts'
 import type { ProjectStore } from '../../services/project-store.ts'
 import { openGame, pause, settle } from '../every-page.probe.ts'
 
 interface MoreParts {
   readonly _library_view: Gtk.Widget
   readonly _projectStore: ProjectStore
+  readonly _toasts: { readonly _liveToasts: ReadonlySet<Adw.Toast> }
 }
 
 const everything = (widget: Gtk.Widget): Gtk.Widget[] => {
@@ -43,11 +45,24 @@ export async function handAndHead(size?: Parameters<typeof openGame>[0]) {
       (widget): widget is Adw.ActionRow => widget instanceof Adw.ActionRow && widget.get_name() === 'points-row',
     )
   const dialog = () => window.get_visible_dialog()
+  const toasts = () => [...(parts as unknown as MoreParts)._toasts._liveToasts]
   return {
     window,
     close,
     dialog,
     store,
+    /** What an assistant puts right, as it comes through the door. */
+    async assistantSets(sheet: string, points: NamedPoints) {
+      const outcome = await window.doForFigure({ do: 'points', spriteSetId: sheet, points })
+      settle()
+      return outcome
+    },
+    said: () =>
+      toasts().map((toast) => (toast.get_custom_title() as Gtk.Label | null)?.get_label() ?? toast.get_title()),
+    undoLast() {
+      toasts().at(-1)?.emit('button-clicked')
+      settle()
+    },
     async figure(id: string) {
       act('open-character', id)
       // Its page is filled once it is on the screen, and a phone goes there first.

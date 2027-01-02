@@ -195,7 +195,10 @@ export class CastInspector extends Adw.Bin {
     const asked = this._points
     const figure = await asked?.host.read(asked.id)
     if (!asked || !figure || asked !== this._points) return
-    presentFigurePoints(this, figure, (points) => asked.host.change(asked.id, figure.points, points))
+    presentFigurePoints(this, figure, {
+      save: (from, to) => asked.host.change(asked.id, from, to),
+      watch: (tell) => asked.host.watch(asked.id, tell),
+    })
   }
 
   /** Populate the sheet-mode name field (sheet detail). */

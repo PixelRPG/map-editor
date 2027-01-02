@@ -11,6 +11,7 @@ import { Asked } from './asked.ts'
 import { ifTaken } from './if-taken.ts'
 import { figureStepBack, keptForFigure } from './keep-for-figure.ts'
 import { drawnBack, keptInstead } from './keep-instead.ts'
+import { keptPoints } from './keep-points.ts'
 import { cannotStore, isOfTiles, type Kept, keptAsPiece, largeStepBack, sheetFor } from './keep-large.ts'
 import type { Paper } from './papers.ts'
 import { ALL_PROPOSALS, allAnswers, answerTo, proposed, withdrawn } from './propose.ts'
@@ -19,8 +20,8 @@ import { Refusal, type Tool } from './tool.ts'
 import type { Workbench } from './workbench.ts'
 
 const KEYS = [
-  ...['paper', 'name', 'figure', 'instead_of', 'propose_for', 'why', 'sheet', 'solid', 'grows', 'undo'],
-  ...['proposal', 'withdraw', 'on_map'],
+  ...['paper', 'name', 'figure', 'points', 'instead_of', 'propose_for', 'why', 'sheet', 'solid', 'grows'],
+  ...['undo', 'proposal', 'withdraw', 'on_map'],
 ]
 
 /** Puts what is on a paper into the game. */
@@ -30,7 +31,7 @@ export const keepPictureTool: Tool = {
   description:
     'Put a paper into the game as new pictures. A walk becomes a figure one can choose for a person, a ground a brush for ' +
     'maps, a picture of several tiles one that is painted as a whole, or with "grows" a building or a fence of any size. With "figure" a figure of the game gets more ' +
-    'pictures, as raised arms (make_set "carry"). With "instead_of" it takes the place of a picture there is; with ' +
+    'pictures, as raised arms (make_set "carry"), or its hand and head are put right. With "instead_of" it takes the place of a picture there is; with ' +
     '"propose_for" the person sees it beside that picture and decides, also while the game is open. Nothing else changes one.',
   input: {
     type: 'object',
@@ -43,6 +44,12 @@ export const keepPictureTool: Tool = {
         description:
           'A figure of the game, as "people-child", that gets the pictures. Each view says what it shows: "carry-down" ' +
           'with a thing in the hands, "carry-walk-down-1" a step of it.',
+      },
+      points: {
+        type: 'object',
+        description:
+          'With "figure" and no paper: where it holds things and wears a hat, at once, as "points" of draw: ' +
+          '{"down": {"hand": "row 11 column 3"}}. Sides that are not named stay. look_at_pictures tries it first.',
       },
       instead_of: {
         type: 'string',
@@ -131,6 +138,11 @@ export const keepPictureTool: Tool = {
       if ('back' in step) return figureStepBack(bench, step, undo)
       if ('to' in step) return bench.game.change(() => largeStepBack(bench, step, undo))
       return bench.game.change(async () => drawnBack(bench, step, undo))
+    }
+    if (asked.has('points')) {
+      const other = asked.written().find((key) => key !== 'points' && key !== 'figure')
+      if (other) asked.refuse(other, 'does not go with "points": that is a call of its own, with "figure" alone')
+      return keptPoints(bench, asked.neededText('figure'), asked)
     }
     const from = asked.neededText('paper')
     const paper = bench.papers.find(from) ?? asked.refuse('paper', `is "${from}", and there is no such paper`)

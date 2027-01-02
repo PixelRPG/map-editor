@@ -62,6 +62,24 @@ export default async () => {
       expect(piecesOf(guessedPull(draw('oxrw', 'xowr'), TILE, 0, null)).all).toStrictEqual([1])
     })
 
+    await it('has no piece at its outer edge, beside a door in the first or the last column', async () => {
+      const house = draw('owwddr', 'owwddr')
+      const pieces = (x: number) => {
+        const pulled = guessedPull(house, TILE, 0, { x, y: 0 })
+        return [piecesOf(pulled).all, pulled.plan.columns, pulled.plan.door]
+      }
+      expect(pieces(0)).toStrictEqual([[1], [0, 2, 3], { x: 0, y: 0 }])
+      expect(pieces(2)).toStrictEqual([[2], [0, 1, 3], { x: 3, y: 0 }])
+    })
+
+    await it('is no plain one with a second layer, which the page could not show', async () => {
+      const { plan } = hut()
+      expect([isPlainPull(plan), isPlainPull({ ...plan, tiles: [...plan.tiles, ...plan.tiles] })]).toStrictEqual([
+        true,
+        false,
+      ])
+    })
+
     await it('has nothing to begin with where it is one tile wide, and says so', async () => {
       const post = guessedPull(draw('ox', 'xr', 'rw', 'dx'), TILE, 1, null)
       expect([getsLarger(post), piecesOf(post).all]).toStrictEqual([false, []])

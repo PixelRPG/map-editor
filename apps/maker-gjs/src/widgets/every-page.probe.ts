@@ -643,7 +643,10 @@ export function tourOfDialogs(see: Look, size?: Size, closed?: Map<string, WeakR
     await open('new person', () => act('new-character'))
     await open('animation', () => act('new-animation', ''))
     const child = pointedFigure(await loadPictureSheet(parts._projectStore.resource?.spriteSets.get('people-child')))
-    await open('hand and head', () => child && presentFigurePoints(window, child, () => {}))
+    await open(
+      'hand and head',
+      () => child && presentFigurePoints(window, child, { save: () => {}, watch: () => () => {} }),
+    )
     await open('look of a person', () => act('new-spriteset'))
     act('library-chip', 'things')
     await open('speed of several', () => presentSpeedOfMany(window, [2, 4], () => {}))

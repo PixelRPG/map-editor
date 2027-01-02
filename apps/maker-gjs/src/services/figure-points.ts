@@ -11,6 +11,10 @@ export function figurePoints(store: ProjectStore): FigurePointsHost {
     isAsked: (id) => id !== '' && dressedSheets(store).has(id),
     read: async (id) => pointedFigure(sheetNow(store, id), store.resource?.spriteSets.get(id)?.data),
     change: (id, from, to) => void store.sheets.changePoints(id, from, to),
+    watch: (id, tell) =>
+      store.on('sprite-sets-changed', ({ spriteSetId = id }) => {
+        if (spriteSetId === id) tell(store.resource?.spriteSets.get(id)?.data?.points)
+      }),
   }
 }
 

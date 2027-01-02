@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import {
+  editedPoints,
   type Facing,
   pointsOf,
   type SetPoint,
@@ -32,6 +33,8 @@ export interface FigurePointsHost {
   read(spriteSetId: string): Promise<PointedFigure | null>
   /** From what the page began with to what it says now, so that a friend's points stay. */
   change(spriteSetId: string, from: SheetPoints | undefined, to: SheetPoints | undefined): void
+  /** Calls `tell` whenever somebody else put the sheet right; answers with how to end it. */
+  watch(spriteSetId: string, tell: (points: SheetPoints | undefined) => void): () => void
 }
 
 /**
@@ -66,14 +69,18 @@ export function pointedFigure(
 /**
  * Where the hand and the head of a figure are, seen from each side somebody drew. The dots begin where the
  * game takes them to be; only what is moved is kept, and "As guessed" gives it back to the game.
+ * What a friend or an assistant puts right meanwhile is shown at once, but for a dot that was moved here.
  */
 export function presentFigurePoints(
   parent: Gtk.Widget,
   { sides, points }: PointedFigure,
-  onSave: (points: SheetPoints | undefined) => void,
+  host: {
+    save(from: SheetPoints | undefined, to: SheetPoints | undefined): void
+    watch(tell: (points: SheetPoints | undefined) => void): () => void
+  },
 ): Adw.Dialog {
   const dialog = new Adw.Dialog({ title: _('Hand and head'), contentWidth: 400 })
-  let now = points
+  let [began, now] = [points, points]
   let which: SetPoint = 'hand'
 
   const canvases = sides.map((side) => new PointCanvas(side))
@@ -140,7 +147,7 @@ export function presentFigurePoints(
   const save = new Gtk.Button({ name: 'save', label: _('Save'), cssClasses: ['suggested-action'] })
   signalsOf(cancel).connect(cancel, 'clicked', () => dialog.close())
   signalsOf(save).connect(save, 'clicked', () => {
-    onSave(now)
+    host.save(began, now)
     dialog.close()
   })
   // No title: on a phone it is cut off between the two buttons, and the switch below says the same.
@@ -156,6 +163,12 @@ export function presentFigurePoints(
   view.add_top_bar(header)
   dialog.set_child(view)
   show()
+  const stop = host.watch((others) => {
+    now = editedPoints(others, began, now)
+    began = others
+    show()
+  })
+  signalsOf(dialog).connect(dialog, 'closed', stop)
   discardWhenClosed(enterPressesBlue(dialog)).present(parent)
   return dialog
 }

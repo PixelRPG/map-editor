@@ -1420,6 +1420,10 @@ msgid "An area with its own music keeps it"
 msgstr "Ein Bereich mit eigener Musik behält sie"
 
 #, javascript-format
+msgid "An assistant changed “Hand and head” of “%s”"
+msgstr "Ein Assistent hat „Hand und Kopf“ von „%s“ geändert"
+
+#, javascript-format
 msgid "An assistant drew new pictures for “%s”"
 msgstr "Ein Assistent hat neue Bilder für „%s“ gemalt"
 
@@ -3877,6 +3881,9 @@ msgstr "Hand und Kopf"
 
 msgid "Hand it over"
 msgstr "Abgeben"
+
+msgid "Hand or head was moved since, so it stays."
+msgstr "Hand oder Kopf ist inzwischen anderswo, darum bleibt es so."
 
 msgid "Hanging pans"
 msgstr "Hängende Pfannen"

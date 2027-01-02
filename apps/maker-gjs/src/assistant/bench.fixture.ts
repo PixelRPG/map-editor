@@ -2,9 +2,12 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 
-import { type BusNames, GameHolds } from '../services/game-holds.ts'
+import { type FigureToasts, reportFigureStep } from '../services/figure-news.ts'
+import { type BusNames, GameHolds, openNameOf } from '../services/game-holds.ts'
+import { loadProjectAsAtlas } from '../services/project-loader.ts'
+import { ProjectStore } from '../services/project-store.ts'
 import { Pieces } from './building/pieces.ts'
-import type { askOpenApp } from '../services/figure-door.ts'
+import { type askOpenApp, doForFigure, FigureDoor, writtenDeed } from '../services/figure-door.ts'
 import { GameOnDisk } from './game-on-disk.ts'
 import { KeptPictures } from './keep-for-figure.ts'
 import { Moments } from './moments.ts'
@@ -35,6 +38,34 @@ export async function benchAt(
   const [pieces, kept] = [new Pieces(() => `${folder}/pieces`), new KeptPictures(() => `${folder}/kept`)]
   const proposals = new KeptProposals(() => `${folder}/proposals`)
   return new Workbench(game, papers, moments, pieces, kept, proposals, pictures)
+}
+
+/** What the app says to the person: the words, and the Undo beside them. */
+export type Said = { readonly words: string; readonly undo?: () => void }
+
+/** The game open in the app, and an assistant who gets to it only through the door. */
+export async function besideOpenApp({ isPaused = false } = {}) {
+  const folder = harvestCopy()
+  const path = `${folder}/game-project.json`
+  const store = new ProjectStore()
+  store.setProject(await loadProjectAsAtlas(path))
+  const said: Said[] = []
+  const toasts: FigureToasts = {
+    showDeleted: (words, { undo }) => void said.push({ words, undo }),
+    showToast: (words) => void said.push({ words }),
+  }
+  const door = new FigureDoor({
+    projectPath: () => path,
+    isAssistantPaused: () => isPaused,
+    do: async (deed) => {
+      const outcome = await doForFigure(store, deed)
+      if ('step' in outcome && outcome.step) reportFigureStep(store, toasts, outcome.step)
+      return outcome
+    },
+  })
+  const names = { own: () => true, release: () => {}, isTakenByOther: (name: string) => name.endsWith('.Open') }
+  const bench = await benchAt(folder, 'none', names, (_path, deed) => door.answer(writtenDeed(deed), openNameOf(path)))
+  return { bench, store, door, path, said }
 }
 
 /** A bus without a bus: each call of the answer is another program on it. */
