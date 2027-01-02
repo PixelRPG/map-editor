@@ -10,7 +10,7 @@ import { SEARCHABLE_FROM } from './searchable-choices.ts'
 export function thingsPage() {
   Adw.init()
   const page = new BrushPage()
-  const { _object_name: name, _object_palette: palette } = page
+  const { _chosen_name: name, _palette: palette } = page._things
   page.setObjectBrushes([
     { id: 'sign', name: 'Sign', paintable: null, color: 'brown' },
     { id: 'house', name: 'House', paintable: null, color: 'brown' },
@@ -39,12 +39,7 @@ export function thingsPage() {
 export function manyThings() {
   Adw.init()
   const page = new BrushPage()
-  const {
-    _object_name: name,
-    _object_palette: palette,
-    _object_search_place: place,
-    _objects_not_found: nothing,
-  } = page
+  const { _chosen_name: name, _palette: palette, _search_place: place, _not_found: nothing } = page._things
   const names = ['Welcome sign', 'Sign', 'Signal fire', 'Chest', 'Old door', 'Doormat']
   const brushes = Array.from({ length: SEARCHABLE_FROM }, (_, i) => ({
     id: `t${i}`,
@@ -52,6 +47,8 @@ export function manyThings() {
     color: 'brown',
   }))
   page.setObjectBrushes(brushes)
+  // One types and taps on a page that is on show.
+  page.mode = 'things'
   const picked: string[] = []
   page.connect('object-brush-selected', (_page, id) => picked.push(id))
   const window = new Adw.Window({ content: page })
@@ -78,6 +75,8 @@ export function manyThings() {
     },
     typed: () => field.get_text(),
     enter: () => field.emit('activate'),
+    /** Whether the keyboard is in the grid, where the letters are tools again. */
+    isInGrid: () => window.get_focus()?.is_ancestor(palette) ?? false,
     tap: (index: number) => palette.emit('tile-selected', index),
     hasSearch: () => place.visible,
     findsNothing: () => nothing.visible,

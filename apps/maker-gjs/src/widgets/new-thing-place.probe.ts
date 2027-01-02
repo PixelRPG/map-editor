@@ -46,9 +46,7 @@ interface MapParts {
     readonly _pages: {
       selected: Gtk.Widget & { placement: { placementId: string } | null }
       brush: Gtk.Widget & {
-        _object_name: Gtk.Label
-        _object_palette: Gtk.Widget
-        _object_search_place: Adw.Bin
+        _things: { _chosen_name: Gtk.Label; _palette: Gtk.Widget; _search_place: Adw.Bin }
         setObjectBrushes(brushes: { id: string; name: string; color: string }[]): void
       }
     }
@@ -141,7 +139,7 @@ export async function wordsOfNewThing() {
 /** The thing marked in the grid of the Brush page and named above it: with it in the hand, with the pencil, back, and one that was searched. */
 export async function markedWithEachTool() {
   const { act, close, make, view } = await openMap()
-  const { _object_name: name, _object_palette: palette } = view._pages.brush
+  const { _chosen_name: name, _palette: palette } = view._pages.brush._things
   const marked = () => {
     const flow = palette.get_first_child() as Gtk.FlowBox
     return [name.label, ...flow.get_selected_children().map((child) => child.get_tooltip_text())]
@@ -161,7 +159,7 @@ export async function markedWithEachTool() {
   // It listens to its search while it is shown.
   view.offerThings()
   await until(() => brush.get_mapped())
-  const field = brush._object_search_place.get_child() as Gtk.SearchEntry
+  const field = brush._things._search_place.get_child() as Gtk.SearchEntry
   field.set_text('Bush 7')
   field.emit('search-changed')
   act('set-object-brush', 't7')

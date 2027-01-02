@@ -209,7 +209,7 @@ export function probePhoneChrome(): PhoneChromeReport {
     report('  tileset chips', page._tileset_row),
     report('  terrain chips', page._terrain_row),
     report('  tile sheet', page._sheet_scroller),
-    report('  object palette', page._object_palette),
+    report('  object palette', page._things._palette),
   ]
 
   const strip = editor.recentTiles
