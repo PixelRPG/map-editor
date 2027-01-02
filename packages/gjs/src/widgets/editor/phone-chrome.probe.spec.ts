@@ -258,8 +258,8 @@ export default async () => {
         const buttons = after.enders.filter((ender) => ender.action === 'win.stop-for-all').length
         expect(buttons).toBe(layout === 'phone' ? 0 : 1)
         expect([after.inMenu, after.frame]).toStrictEqual([true, true])
-        // Friends hear and see these at once; the ground and the size of a map wait.
-        expect(after.ofTheMap).toStrictEqual(['win.map-music', 'win.map-mood'])
+        // Friends hear and see all of it at once.
+        expect(after.ofTheMap).toStrictEqual(['win.map-music', 'win.map-mood', 'win.map-ground', 'win.map-size'])
       }
     })
 
